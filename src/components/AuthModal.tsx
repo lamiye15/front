@@ -124,7 +124,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
-  const [senderEmailAddress, setSenderEmailAddress] = useState('noreply@bagevim.az');
+  const [senderEmailAddress, setSenderEmailAddress] = useState('bagevim.az1@gmail.com');
   const [devCodePreview, setDevCodePreview] = useState<string | null>(null);
 
   // Loaded cabinet data
@@ -805,18 +805,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </p>
             </div>
 
-            {!resetCodeSent ? (
+                {!resetCodeSent ? (
               <form onSubmit={handleSendPasswordResetCode} className="space-y-4">
                 <div>
                   <label className="text-xs font-semibold text-neutral-300 block mb-1">
-                    E-poçt Ünvanınız *
+                    Gmail / E-poçt Ünvanınız *
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3.5 top-3 h-4 w-4 text-neutral-500" />
                     <input
                       type="email"
                       required
-                      placeholder="ad.soyad@mail.az"
+                      placeholder="ad.soyad@gmail.com və ya @mail.az"
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       className="w-full rounded-xl border border-white/10 bg-neutral-950 pl-10 pr-4 py-2.5 text-sm text-white placeholder:text-neutral-500 focus:border-amber-400 focus:outline-none"
@@ -831,7 +831,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     className="w-full flex items-center justify-center gap-2 rounded-full bg-amber-400 py-3 text-xs sm:text-sm font-bold text-neutral-950 cursor-pointer"
                   >
                     {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                    <span>6 Rəqəmli Bərpa Kodu Göndər</span>
+                    <span>Gmail / E-poçta 6 Rəqəmli Bərpa Kodu Göndər</span>
                   </button>
                   <button
                     type="button"
@@ -844,6 +844,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </form>
             ) : (
               <form onSubmit={handleConfirmPasswordReset} className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-neutral-950 p-3 text-xs">
+                  <span className="text-neutral-300">
+                    Kod <strong className="text-white">{resetEmail}</strong> ünvanına göndərildi.
+                  </span>
+                  <a
+                    href="https://mail.google.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 border border-red-400/40 px-3 py-1 text-[11px] font-bold text-red-200 hover:bg-red-500/30"
+                  >
+                    <Mail className="h-3 w-3 text-red-400" />
+                    <span>Gmail-i Aç</span>
+                  </a>
+                </div>
+
                 {devCodePreview && (
                   <div className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200 flex items-center justify-between">
                     <span>Göndərilmiş bərpa kodunuz ({senderEmailAddress}):</span>
@@ -1686,24 +1701,115 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
 
                 {customerCabinetTab === 'info' && (
-                  <div className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 space-y-2.5 text-xs">
-                    <div className="flex justify-between">
-                      <span className="text-neutral-400">Hesab Növü:</span>
-                      <span className="text-amber-400 font-bold">Müştəri Şəxsi Kabineti</span>
+                  <div className="space-y-3">
+                    <div className="rounded-2xl border border-white/10 bg-neutral-950/70 p-4 space-y-2.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-neutral-400">Hesab Növü:</span>
+                        <span className="text-amber-400 font-bold">Müştəri Şəxsi Kabineti</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-neutral-400">Ad və Soyad:</span>
+                        <span className="text-white font-medium">{currentUser.fullName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-neutral-400">Gmail / E-poçt:</span>
+                        <span className="text-white font-medium">{currentUser.email}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-neutral-400">Azərbaycan Mobil Nömrəsi:</span>
+                        <span className="text-white font-mono font-medium">
+                          {currentUser.phoneFormatted || currentUser.phone}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-400">Ad və Soyad:</span>
-                      <span className="text-white font-medium">{currentUser.fullName}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-400">E-poçt:</span>
-                      <span className="text-white font-medium">{currentUser.email}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-neutral-400">Azərbaycan Mobil Nömrəsi:</span>
-                      <span className="text-white font-mono font-medium">
-                        {currentUser.phoneFormatted || currentUser.phone}
-                      </span>
+
+                    {/* Gmail / E-poçt vasitəsilə şifrəni yeniləmə bloku */}
+                    <div className="rounded-2xl border border-amber-400/25 bg-neutral-950/85 p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <KeyRound className="h-4 w-4 text-amber-400" />
+                          <span className="text-xs font-bold text-white">
+                            Gmail / E-poçt Təsdiqi ilə Şifrəni Yenilə
+                          </span>
+                        </div>
+                        <a
+                          href="https://mail.google.com"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded-full bg-red-500/15 border border-red-400/30 px-2.5 py-1 text-[10px] font-bold text-red-200 hover:bg-red-500/25"
+                        >
+                          <Mail className="h-3 w-3 text-red-400" />
+                          <span>Gmail-i Aç</span>
+                        </a>
+                      </div>
+
+                      {!resetCodeSent ? (
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                          <p className="text-[11px] text-neutral-400">
+                            <strong className="text-neutral-200">{currentUser.email}</strong> ünvanına 6 rəqəmli təhlükəsizlik kodu göndərərək şifrənizi yeniləyin.
+                          </p>
+                          <button
+                            type="button"
+                            disabled={isLoading}
+                            onClick={async () => {
+                              setResetEmail(currentUser.email);
+                              setErrorMessage(null);
+                              setInfoMessage(null);
+                              setIsLoading(true);
+                              try {
+                                const res = await forgotPasswordApi(currentUser.email);
+                                setSenderEmailAddress(res.emailSenderAddress || 'noreply@bagevim.az');
+                                setDevCodePreview(res.devVerificationCodePreview || null);
+                                setResetCodeSent(true);
+                                setInfoMessage(res.message);
+                              } catch (err) {
+                                setErrorMessage(err instanceof Error ? err.message : 'Kod göndərilə bilmədi.');
+                              } finally {
+                                setIsLoading(false);
+                              }
+                            }}
+                            className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-neutral-950 hover:bg-amber-300 shrink-0 cursor-pointer"
+                          >
+                            Gmail-ə Kod Göndər
+                          </button>
+                        </div>
+                      ) : (
+                        <form onSubmit={handleConfirmPasswordReset} className="space-y-2.5">
+                          {devCodePreview && (
+                            <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200 flex items-center justify-between">
+                              <span>Gmail təsdiq kodunuz ({senderEmailAddress}):</span>
+                              <span className="font-mono font-extrabold text-amber-400">{devCodePreview}</span>
+                            </div>
+                          )}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              required
+                              maxLength={6}
+                              placeholder="6 rəqəmli kod"
+                              value={otpCode}
+                              onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                              className="rounded-xl border border-white/15 bg-neutral-900 px-3 py-2 text-center font-mono text-xs font-bold text-amber-400"
+                            />
+                            <input
+                              type="password"
+                              required
+                              minLength={6}
+                              placeholder="Yeni şifrə (min 6 simvol)"
+                              value={newResetPassword}
+                              onChange={(e) => setNewResetPassword(e.target.value)}
+                              className="rounded-xl border border-white/15 bg-neutral-900 px-3 py-2 text-xs text-white"
+                            />
+                            <button
+                              type="submit"
+                              disabled={isLoading || otpCode.length < 6}
+                              className="rounded-xl bg-emerald-400 px-3 py-2 text-xs font-bold text-neutral-950 hover:bg-emerald-300 disabled:opacity-50 cursor-pointer"
+                            >
+                              Şifrəni Yenilə
+                            </button>
+                          </div>
+                        </form>
+                      )}
                     </div>
                   </div>
                 )}

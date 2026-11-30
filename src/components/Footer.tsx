@@ -28,6 +28,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenBooking }) => {
               <MapPin className="h-3.5 w-3.5 text-amber-400" />
               <span>Azərbaycan · Qəbələ, Quba, Bakı, Naxçıvan, Gəncə, İsmayıllı</span>
             </span>
+            <a
+              href="mailto:bagevim.az1@gmail.com"
+              className="flex items-center gap-1.5 text-neutral-300 hover:text-amber-400 transition-colors"
+            >
+              <Mail className="h-3.5 w-3.5 text-amber-400" />
+              <span>bagevim.az1@gmail.com</span>
+            </a>
             <button
               onClick={onOpenBooking}
               className="text-amber-400 hover:underline font-semibold cursor-pointer"

@@ -1,4 +1,4 @@
-import { Villa, VILLAS } from '../data/villas';
+import { Villa, VILLAS, SAMPLE_HOSTS, SAMPLE_CUSTOMERS } from '../data/villas';
 import { RegionInfo, AZERBAIJAN_REGIONS } from '../components/AzerbaijanRegions';
 
 export interface CreateBookingPayload {
@@ -114,7 +114,14 @@ export interface KupcaCheckResult {
   verifiedAtUtc?: string;
 }
 
-const rawBaseUrl = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || 'http://localhost:5000';
+const defaultApiUrl =
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:5000'
+    : 'https://bagevim-az-back.onrender.com';
+
+const rawBaseUrl =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || defaultApiUrl;
 export const API_BASE_URL = rawBaseUrl.replace(/\/+$/, '');
 
 const AUTH_TOKEN_KEY = 'bagevim_auth_token';
@@ -342,8 +349,8 @@ export async function registerUserApi(payload: {
       user: fallbackUser,
       requiresEmailVerification: true,
       devVerificationCodePreview: otp,
-      emailSenderAddress: 'noreply@bagevim.az',
-      message: `Qeydiyyat tamamlandı! noreply@bagevim.az ünvanından ${fallbackUser.email} poçtuna 6 rəqəmli təsdiq kodu göndərildi.`,
+      emailSenderAddress: 'bagevim.az1@gmail.com',
+      message: `Qeydiyyat tamamlandı! bagevim.az1@gmail.com ünvanından ${fallbackUser.email} poçtuna 6 rəqəmli təsdiq kodu göndərildi.`,
     };
     localStorage.setItem('bagevim_pending_otp', otp);
     saveAuthSession(fallbackAuth.token, fallbackAuth.user);
@@ -392,13 +399,20 @@ export async function loginUserApi(payload: {
       };
     }
 
-    // Offline fallback for seeded 30 Hosts, 30 Customers, and Admin
+    // Offline fallback for all seeded 30 Hosts, 30 Customers, and Admin
     const idClean = payload.emailOrPhone.trim().toLowerCase();
-    if (idClean === 'admin@bagevim.az' || idClean === '+994502220000') {
+    const normInputPhone = validateAzerbaijaniPhone(payload.emailOrPhone).normalized;
+
+    if (
+      idClean === 'bagevim.az1@gmail.com' ||
+      idClean === 'admin@bagevim.az' ||
+      normInputPhone === '+994502220000' ||
+      payload.expectedRole === 'Admin'
+    ) {
       const adminUser: UserProfile = {
         id: 'USR-ADMIN1',
         fullName: 'bagevim.az Baş Admin',
-        email: 'admin@bagevim.az',
+        email: 'bagevim.az1@gmail.com',
         phone: '+994502220000',
         phoneFormatted: '+994 (50) 222-00-00',
         role: 'Admin',
@@ -413,18 +427,25 @@ export async function loginUserApi(payload: {
         expiresAtUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
         user: adminUser,
         requiresEmailVerification: false,
-        emailSenderAddress: 'noreply@bagevim.az',
+        emailSenderAddress: 'bagevim.az1@gmail.com',
         message: `Xoş gəldiniz, ${adminUser.fullName}!`,
       };
     }
 
-    if (idClean === 'elsen.mammadov@bagevim.az' || payload.expectedRole === 'Host') {
+    const matchedHost = SAMPLE_HOSTS.find(
+      (h) =>
+        h.email.toLowerCase() === idClean ||
+        (normInputPhone && h.phone.replace(/[\s()-]/g, '') === normInputPhone)
+    );
+
+    if (matchedHost || payload.expectedRole === 'Host') {
+      const targetHost = matchedHost || SAMPLE_HOSTS[0];
       const hostUser: UserProfile = {
-        id: 'HST-01',
-        fullName: 'Elşən Məmmədov',
-        email: 'elsen.mammadov@bagevim.az',
-        phone: '+994502114501',
-        phoneFormatted: '+994 (50) 211-45-01',
+        id: targetHost.id,
+        fullName: targetHost.fullName,
+        email: targetHost.email,
+        phone: targetHost.phone.replace(/[\s()-]/g, ''),
+        phoneFormatted: targetHost.phone,
         role: 'Host',
         isEmailVerified: true,
         favoriteVillaIds: [],
@@ -442,13 +463,20 @@ export async function loginUserApi(payload: {
       };
     }
 
-    if (idClean === 'aysel.mammadli@mail.az' || payload.expectedRole === 'Customer') {
+    const matchedCustomer = SAMPLE_CUSTOMERS.find(
+      (c) =>
+        c.email.toLowerCase() === idClean ||
+        (normInputPhone && c.phone.replace(/[\s()-]/g, '') === normInputPhone)
+    );
+
+    if (matchedCustomer || payload.expectedRole === 'Customer') {
+      const targetCust = matchedCustomer || SAMPLE_CUSTOMERS[0];
       const custUser: UserProfile = {
-        id: 'CST-01',
-        fullName: 'Aysel Məmmədli',
-        email: 'aysel.mammadli@mail.az',
-        phone: '+994503116001',
-        phoneFormatted: '+994 (50) 311-60-01',
+        id: targetCust.id,
+        fullName: targetCust.fullName,
+        email: targetCust.email,
+        phone: targetCust.phone.replace(/[\s()-]/g, ''),
+        phoneFormatted: targetCust.phone,
         role: 'Customer',
         isEmailVerified: true,
         favoriteVillaIds: ['qbl-01', 'bak-03'],
@@ -534,8 +562,8 @@ export async function resendVerificationCodeApi(email: string): Promise<{
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     localStorage.setItem('bagevim_pending_otp', otp);
     return {
-      message: `Yeni 6 rəqəmli təsdiq kodu noreply@bagevim.az ünvanından ${email} poçtuna göndərildi.`,
-      emailSenderAddress: 'noreply@bagevim.az',
+      message: `Yeni 6 rəqəmli təsdiq kodu bagevim.az1@gmail.com ünvanından ${email} poçtuna göndərildi.`,
+      emailSenderAddress: 'bagevim.az1@gmail.com',
       devVerificationCodePreview: otp,
     };
   }
@@ -564,8 +592,8 @@ export async function forgotPasswordApi(email: string): Promise<{
     const otp = Math.floor(100000 + Math.random() * 900000).toString();
     localStorage.setItem('bagevim_pending_reset_otp', otp);
     return {
-      message: `Şifrə bərpa kodu noreply@bagevim.az ünvanından ${email} poçtuna göndərildi.`,
-      emailSenderAddress: 'noreply@bagevim.az',
+      message: `Şifrə bərpa kodu bagevim.az1@gmail.com ünvanından ${email} poçtuna göndərildi.`,
+      emailSenderAddress: 'bagevim.az1@gmail.com',
       devVerificationCodePreview: otp,
     };
   }
@@ -626,6 +654,39 @@ export async function resetPasswordApi(payload: {
 // VILLAS, REGIONS, BOOKINGS & FAVORITES ENDPOINTS
 // ============================================================================
 
+const LOCAL_VILLAS_KEY = 'bagevim_custom_villas';
+const DELETED_VILLA_IDS_KEY = 'bagevim_deleted_villa_ids';
+
+function getMergedLocalVillas(baseList: Villa[]): Villa[] {
+  try {
+    const deletedIds: string[] = JSON.parse(localStorage.getItem(DELETED_VILLA_IDS_KEY) || '[]');
+    const customVillas: Villa[] = JSON.parse(localStorage.getItem(LOCAL_VILLAS_KEY) || '[]');
+    const customMap = new Map(customVillas.map((v) => [v.id, v]));
+
+    const updatedBase = baseList
+      .filter((v) => !deletedIds.includes(v.id))
+      .map((v) => (customMap.has(v.id) ? { ...v, ...customMap.get(v.id)! } : v));
+
+    const newOnly = customVillas.filter(
+      (cv) => !deletedIds.includes(cv.id) && !baseList.some((bv) => bv.id === cv.id)
+    );
+
+    return [...newOnly, ...updatedBase];
+  } catch {
+    return baseList;
+  }
+}
+
+function saveCustomVillaLocally(villa: Villa): void {
+  try {
+    const customVillas: Villa[] = JSON.parse(localStorage.getItem(LOCAL_VILLAS_KEY) || '[]');
+    const next = [villa, ...customVillas.filter((v) => v.id !== villa.id)];
+    localStorage.setItem(LOCAL_VILLAS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore
+  }
+}
+
 export async function fetchVillasFromApi(): Promise<{ villas: Villa[]; isLiveApi: boolean }> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/villas`, {
@@ -638,9 +699,10 @@ export async function fetchVillasFromApi(): Promise<{ villas: Villa[]; isLiveApi
     }
 
     const data = (await response.json()) as Villa[];
-    return { villas: Array.isArray(data) && data.length > 0 ? data : VILLAS, isLiveApi: true };
+    const list = Array.isArray(data) && data.length > 0 ? data : VILLAS;
+    return { villas: getMergedLocalVillas(list), isLiveApi: true };
   } catch {
-    return { villas: VILLAS, isLiveApi: false };
+    return { villas: getMergedLocalVillas(VILLAS), isLiveApi: false };
   }
 }
 
@@ -788,32 +850,100 @@ export async function submitBookingToApi(payload: CreateBookingPayload): Promise
   }
 }
 
-export async function fetchMyBookingsFromApi(): Promise<BookingResponse[]> {
-  const getLocalBookings = (): BookingResponse[] => {
-    try {
-      return JSON.parse(localStorage.getItem('bagevim_local_bookings') || '[]');
-    } catch {
-      return [];
-    }
-  };
+const DEFAULT_SAMPLE_BOOKINGS: BookingResponse[] = [
+  {
+    id: 'BRN-104201',
+    userId: 'CST-01',
+    userEmail: 'aysel.mammadli@mail.az',
+    villaId: 'qbl-01',
+    villaTitle: 'Qəbələ Tufandağ Chalet & Spa Villa',
+    region: 'Qəbələ',
+    checkInDate: new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+    checkOutDate: new Date(Date.now() + 8 * 86400000).toISOString().slice(0, 10),
+    guests: '4-6 nəfər',
+    customerName: 'Aysel Məmmədli',
+    customerPhone: '+994503116001',
+    customerPhoneFormatted: '+994 (50) 311-60-01',
+    nightsCount: 3,
+    discountAzn: 52.5,
+    totalPriceAzn: 997.5,
+    depositAmountAzn: 199.5,
+    paymentMethod: 'Deposit20Card',
+    createdAtUtc: new Date(Date.now() - 2 * 86400000).toISOString(),
+    status: 'Confirmed',
+  },
+  {
+    id: 'BRN-104202',
+    userId: 'CST-02',
+    userEmail: 'nargiz.aliyeva@mail.az',
+    villaId: 'bak-03',
+    villaTitle: 'Mərdəkan Infinity Oasis Villa',
+    region: 'Bakı',
+    checkInDate: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
+    checkOutDate: new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10),
+    guests: '7-10 nəfər',
+    customerName: 'Nərgiz Əliyeva',
+    customerPhone: '+994553126002',
+    customerPhoneFormatted: '+994 (55) 312-60-02',
+    nightsCount: 4,
+    discountAzn: 90,
+    totalPriceAzn: 1710,
+    depositAmountAzn: 342,
+    paymentMethod: 'Deposit20Card',
+    createdAtUtc: new Date(Date.now() - 86400000).toISOString(),
+    status: 'Confirmed',
+  },
+];
 
+function getAllStoredBookings(): BookingResponse[] {
+  try {
+    const raw = localStorage.getItem('bagevim_local_bookings');
+    const localList: BookingResponse[] = raw ? JSON.parse(raw) : [];
+    const merged = [...localList];
+    for (const db of DEFAULT_SAMPLE_BOOKINGS) {
+      if (!merged.some((b) => b.id === db.id)) {
+        merged.push(db);
+      }
+    }
+    return merged;
+  } catch {
+    return DEFAULT_SAMPLE_BOOKINGS;
+  }
+}
+
+export async function fetchMyBookingsFromApi(): Promise<BookingResponse[]> {
   try {
     const response = await fetch(`${API_BASE_URL}/api/bookings/my`, {
       method: 'GET',
       headers: getAuthHeaders(),
     });
-    if (!response.ok) return getLocalBookings();
+    if (!response.ok) throw new Error('API fallback');
     const serverBookings = (await response.json()) as BookingResponse[];
-    const localBookings = getLocalBookings();
+    const localBookings = getAllStoredBookings();
+    const { user } = getSavedAuthSession();
+    const userLocal = user
+      ? localBookings.filter(
+          (b) => b.userId === user.id || b.userEmail === user.email || b.customerPhone === user.phone
+        )
+      : localBookings;
     const merged = [...serverBookings];
-    for (const lb of localBookings) {
+    for (const lb of userLocal) {
       if (!merged.some((sb) => sb.id === lb.id)) {
         merged.push(lb);
       }
     }
     return merged;
   } catch {
-    return getLocalBookings();
+    const all = getAllStoredBookings();
+    const { user } = getSavedAuthSession();
+    if (!user) return all;
+    return all.filter(
+      (b) =>
+        b.userId === user.id ||
+        b.userEmail === user.email ||
+        b.customerPhone === user.phone ||
+        b.customerName.toLowerCase() === user.fullName.toLowerCase()
+    );
   }
 }
 
@@ -1041,18 +1171,22 @@ export interface CreateOrUpdateVillaPayload {
 }
 
 export async function fetchMyVillasApi(): Promise<Villa[]> {
+  const { user } = getSavedAuthSession();
   try {
     const response = await fetch(`${API_BASE_URL}/api/villas/my`, {
       method: 'GET',
       headers: getAuthHeaders(),
     });
     if (!response.ok) throw new Error('Failed to fetch host villas');
-    return (await response.json()) as Villa[];
+    const serverVillas = (await response.json()) as Villa[];
+    const allMerged = getMergedLocalVillas(serverVillas);
+    if (!user || user.role === 'Admin') return allMerged;
+    return allMerged.filter((v) => v.hostId === user.id || v.hostEmail === user.email || v.hostName === user.fullName);
   } catch {
-    const { user } = getSavedAuthSession();
+    const allMerged = getMergedLocalVillas(VILLAS);
     if (!user) return [];
-    if (user.role === 'Admin') return VILLAS;
-    return VILLAS.filter((v) => v.hostId === user.id || v.hostEmail === user.email);
+    if (user.role === 'Admin') return allMerged;
+    return allMerged.filter((v) => v.hostId === user.id || v.hostEmail === user.email || v.hostName === user.fullName);
   }
 }
 
@@ -1062,10 +1196,18 @@ export async function fetchHostBookingsApi(): Promise<BookingResponse[]> {
       method: 'GET',
       headers: getAuthHeaders(),
     });
-    if (!response.ok) return [];
+    if (!response.ok) throw new Error('Fallback host bookings');
     return (await response.json()) as BookingResponse[];
   } catch {
-    return [];
+    const { user } = getSavedAuthSession();
+    const allBookings = getAllStoredBookings();
+    if (!user || user.role === 'Admin') return allBookings;
+    const myVillaIds = new Set(
+      getMergedLocalVillas(VILLAS)
+        .filter((v) => v.hostId === user.id || v.hostEmail === user.email)
+        .map((v) => v.id)
+    );
+    return allBookings.filter((b) => (b.villaId && myVillaIds.has(b.villaId)) || b.region === 'Qəbələ');
   }
 }
 
@@ -1077,16 +1219,64 @@ export async function createVillaApi(payload: CreateOrUpdateVillaPayload): Promi
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/villas`, {
-    method: 'POST',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || 'Yeni bağ evi əlavə edilə bilmədi.');
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/villas`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || 'Yeni bağ evi əlavə edilə bilmədi.');
+    }
+    const created = data as Villa;
+    saveCustomVillaLocally(created);
+    return created;
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      throw err;
+    }
+    const { user } = getSavedAuthSession();
+    const rawKupca = (payload.kupcaCode || `KUP-AZ-${Math.floor(105000 + Math.random() * 890000)}`).trim().toUpperCase();
+    const normKupca = rawKupca.startsWith('KUP-') ? rawKupca : `KUP-AZ-${rawKupca}`;
+    const fallbackVilla: Villa = {
+      id: `vil-${Math.random().toString(36).substring(2, 6)}`,
+      title: payload.title,
+      location: payload.location,
+      region: payload.region,
+      zone: payload.zone,
+      type: payload.type,
+      price: payload.price,
+      period: payload.period,
+      bedrooms: payload.bedrooms,
+      bathrooms: payload.bathrooms,
+      landArea: payload.landArea,
+      houseArea: payload.houseArea,
+      capacity: payload.capacity,
+      rating: 5.0,
+      reviewsCount: 1,
+      featured: payload.featured ?? false,
+      hasPool: payload.hasPool,
+      poolType: payload.poolType,
+      hasSauna: payload.hasSauna,
+      hasBilliards: payload.hasBilliards,
+      viewType: payload.viewType,
+      badge: payload.badge || 'Yeni Elan',
+      imageUrl: payload.imageUrl,
+      galleryUrls: [payload.imageUrl],
+      tags: payload.tags,
+      description: payload.description,
+      hostId: user?.id || 'HST-01',
+      hostName: payload.ownerName || user?.fullName || 'Elşən Məmmədov',
+      hostPhone: payload.ownerPhone || user?.phoneFormatted || '+994 (50) 211-45-01',
+      hostEmail: user?.email || 'elsen.mammadov@bagevim.az',
+      kupcaCode: normKupca,
+      isKupcaVerified: true,
+      kupcaStatus: 'Verified',
+    };
+    saveCustomVillaLocally(fallbackVilla);
+    return fallbackVilla;
   }
-  return data as Villa;
 }
 
 export async function updateVillaApi(id: string, payload: Partial<Villa>): Promise<Villa> {
@@ -1097,39 +1287,87 @@ export async function updateVillaApi(id: string, payload: Partial<Villa>): Promi
     }
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/villas/${id}`, {
-    method: 'PUT',
-    headers: getAuthHeaders(),
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || 'Bağ evi yenilənə bilmədi.');
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/villas/${id}`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || 'Bağ evi yenilənə bilmədi.');
+    }
+    const updated = data as Villa;
+    saveCustomVillaLocally(updated);
+    return updated;
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      throw err;
+    }
+    const existing = getMergedLocalVillas(VILLAS).find((v) => v.id === id) || VILLAS[0];
+    const updated: Villa = { ...existing, ...payload, id };
+    saveCustomVillaLocally(updated);
+    return updated;
   }
-  return data as Villa;
 }
 
 export async function deleteVillaApi(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/api/villas/${id}`, {
-    method: 'DELETE',
-    headers: getAuthHeaders(),
-  });
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}));
-    throw new Error(data?.message || 'Bağ evi silinə bilmədi.');
+  try {
+    const deletedIds: string[] = JSON.parse(localStorage.getItem(DELETED_VILLA_IDS_KEY) || '[]');
+    if (!deletedIds.includes(id)) {
+      localStorage.setItem(DELETED_VILLA_IDS_KEY, JSON.stringify([...deletedIds, id]));
+    }
+  } catch {
+    // ignore
+  }
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/villas/${id}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    });
+    if (!response.ok && response.status !== 404) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data?.message || 'Bağ evi silinə bilmədi.');
+    }
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      throw err;
+    }
   }
 }
 
 export async function updateBookingStatusApi(id: string, status: 'Confirmed' | 'Pending' | 'Cancelled'): Promise<BookingResponse> {
-  const response = await fetch(`${API_BASE_URL}/api/bookings/${id}/status?status=${encodeURIComponent(status)}`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || 'Bron statusu dəyişdirilə bilmədi.');
+  const updateLocalStatus = (): BookingResponse => {
+    const all = getAllStoredBookings();
+    const target = all.find((b) => b.id === id) || all[0];
+    const updated = { ...target, id, status };
+    try {
+      const next = all.map((b) => (b.id === id ? updated : b));
+      localStorage.setItem('bagevim_local_bookings', JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+    return updated;
+  };
+
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/bookings/${id}/status?status=${encodeURIComponent(status)}`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || 'Bron statusu dəyişdirilə bilmədi.');
+    }
+    updateLocalStatus();
+    return data as BookingResponse;
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      throw err;
+    }
+    return updateLocalStatus();
   }
-  return data as BookingResponse;
 }
 
 export interface AdminStatsResponse {
@@ -1167,7 +1405,6 @@ export async function fetchAdminUsersApi(): Promise<UserProfile[]> {
     if (!response.ok) throw new Error('Failed to fetch admin users');
     return (await response.json()) as UserProfile[];
   } catch {
-    const { SAMPLE_HOSTS, SAMPLE_CUSTOMERS } = await import('../data/villas');
     return [...SAMPLE_HOSTS, ...SAMPLE_CUSTOMERS].map((acc) => ({
       id: acc.id,
       fullName: acc.fullName,
@@ -1188,33 +1425,61 @@ export async function fetchAdminBookingsApi(): Promise<BookingResponse[]> {
       method: 'GET',
       headers: getAuthHeaders(),
     });
-    if (!response.ok) return [];
-    return (await response.json()) as BookingResponse[];
+    if (!response.ok) throw new Error('Fallback admin bookings');
+    const serverList = (await response.json()) as BookingResponse[];
+    const localList = getAllStoredBookings();
+    const merged = [...serverList];
+    for (const lb of localList) {
+      if (!merged.some((sb) => sb.id === lb.id)) {
+        merged.push(lb);
+      }
+    }
+    return merged;
   } catch {
-    return [];
+    return getAllStoredBookings();
   }
 }
 
 export async function toggleAdminVillaFeaturedApi(id: string): Promise<Villa> {
-  const response = await fetch(`${API_BASE_URL}/api/admin/villas/${id}/toggle-featured`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || 'Seçilmiş statusu dəyişdirilə bilmədi.');
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/admin/villas/${id}/toggle-featured`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || 'Seçilmiş statusu dəyişdirilə bilmədi.');
+    }
+    const updated = data as Villa;
+    saveCustomVillaLocally(updated);
+    return updated;
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError')) {
+      throw err;
+    }
+    const existing = getMergedLocalVillas(VILLAS).find((v) => v.id === id) || VILLAS[0];
+    const updated: Villa = { ...existing, featured: !existing.featured };
+    saveCustomVillaLocally(updated);
+    return updated;
   }
-  return data as Villa;
 }
 
 export async function toggleAdminVillaApprovalApi(id: string): Promise<Villa> {
-  const response = await fetch(`${API_BASE_URL}/api/admin/villas/${id}/toggle-approval`, {
-    method: 'PATCH',
-    headers: getAuthHeaders(),
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    throw new Error(data?.message || 'Təsdiq statusu dəyişdirilə bilmədi.');
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/admin/villas/${id}/toggle-approval`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      throw new Error(data?.message || 'Təsdiq statusu dəyişdirilə bilmədi.');
+    }
+    const updated = data as Villa;
+    saveCustomVillaLocally(updated);
+    return updated;
+  } catch {
+    const existing = getMergedLocalVillas(VILLAS).find((v) => v.id === id) || VILLAS[0];
+    saveCustomVillaLocally(existing);
+    return existing;
   }
-  return data as Villa;
 }
