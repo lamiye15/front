@@ -23,9 +23,10 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
 }) => {
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
 
-  // Duplicating array 3 times guarantees seamless continuous loop across ultra-wide monitors
-  const loopedItems = duplicateForInfiniteLoop(villas, 3);
-  const durationSeconds = calculateMarqueeDuration(villas.length, speed);
+  // Limit marquee to top 12 villas and duplicate twice for seamless -50% loop without exceeding mobile GPU texture limits
+  const marqueeSource = villas.slice(0, 12);
+  const loopedItems = duplicateForInfiniteLoop(marqueeSource, 2);
+  const durationSeconds = calculateMarqueeDuration(marqueeSource.length, speed);
 
   const animationClass = direction === 'left' ? 'animate-marquee-left' : 'animate-marquee-right';
 
@@ -58,7 +59,7 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
               onClick={() => onSelectVilla(villa)}
               onMouseEnter={() => setHoveredCardId(uniqueKey)}
               onMouseLeave={() => setHoveredCardId(null)}
-              className={`group relative shrink-0 cursor-pointer overflow-hidden rounded-3xl border border-white/15 bg-neutral-900/90 shadow-2xl backdrop-blur-sm transition-all duration-300 hover:scale-[1.025] hover:border-amber-400/70 hover:shadow-amber-500/15 ${
+              className={`group relative shrink-0 cursor-pointer overflow-hidden rounded-3xl border border-white/15 bg-neutral-900/95 shadow-xl transition-all duration-300 hover:scale-[1.025] hover:border-amber-400/70 hover:shadow-amber-500/15 ${
                 variant === 'compact'
                   ? 'h-[220px] w-[260px] sm:h-[240px] sm:w-[300px]'
                   : 'h-[300px] w-[290px] sm:h-[330px] sm:w-[370px] md:h-[350px] md:w-[410px]'
@@ -76,7 +77,7 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
                 />
 
                 {/* Subtle light overlay */}
-                <div className="pointer-events-none absolute inset-0 bg-radial from-amber-500/5 via-transparent to-transparent opacity-40 mix-blend-screen" />
+                <div className="pointer-events-none absolute inset-0 bg-radial from-amber-500/5 via-transparent to-transparent opacity-40" />
               </div>
 
               {/* High-legibility Gradient Scrim */}
@@ -86,18 +87,18 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
               <div className="relative z-10 flex items-start justify-between p-4">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {villa.badge && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-3 py-1 text-[11px] font-bold text-neutral-950 shadow-md backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/95 px-3 py-1 text-[11px] font-bold text-neutral-950 shadow-md">
                       <Compass className="h-3 w-3" />
                       {villa.badge}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900/80 px-2.5 py-1 text-[10px] font-semibold text-neutral-200 border border-white/10 backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900/90 px-2.5 py-1 text-[10px] font-semibold text-neutral-200 border border-white/10">
                     <MapPin className="h-2.5 w-2.5 text-amber-400" />
                     {villa.region} · {villa.zone}
                   </span>
                 </div>
 
-                <div className="rounded-full bg-black/50 p-1.5 text-neutral-300 backdrop-blur-md transition-colors group-hover:bg-amber-400 group-hover:text-neutral-950">
+                <div className="rounded-full bg-black/70 p-1.5 text-neutral-300 transition-colors group-hover:bg-amber-400 group-hover:text-neutral-950">
                   <Maximize2 className="h-3.5 w-3.5" />
                 </div>
               </div>
@@ -137,7 +138,7 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
                     <span className="ml-1 text-xs text-neutral-400">/{villa.period}</span>
                   </div>
 
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all group-hover:bg-amber-400 group-hover:text-neutral-950">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-all group-hover:bg-amber-400 group-hover:text-neutral-950">
                     <Eye className="h-3.5 w-3.5" />
                     <span>Baxış</span>
                   </span>

@@ -82,7 +82,7 @@ export const AzerbaijanRegions: React.FC<AzerbaijanRegionsProps> = ({
       {/* 
         Azərbaycanın Bütün İstirahət Bölgələri - Oval Əhatələyən Memarlıq Çərçivəsi 
       */}
-      <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] border border-white/15 bg-gradient-to-b from-neutral-900/90 via-neutral-950 to-neutral-900/90 p-6 sm:p-9 backdrop-blur-xl shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
+      <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] border border-white/15 bg-gradient-to-b from-neutral-900/95 via-neutral-950 to-neutral-900/95 p-6 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.6)]">
         {/* Soft Ambient Radial Light */}
         <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-44 w-3/4 rounded-[50%] bg-amber-500/10 blur-3xl" />
 

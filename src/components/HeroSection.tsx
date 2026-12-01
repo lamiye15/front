@@ -73,8 +73,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   return (
     <section className="relative min-h-[680px] w-full overflow-hidden bg-neutral-950 pt-24 pb-16 sm:pt-32 sm:pb-24">
-      {/* Arxa fonda fasiləsiz hərəkət edən dinamik kadr lenti */}
-      <div className="absolute inset-0 z-0 overflow-hidden opacity-45">
+      {/* Arxa fonda fasiləsiz hərəkət edən dinamik kadr lenti (desktop only for smooth mobile GPU performance) */}
+      <div className="hidden md:block absolute inset-0 z-0 overflow-hidden opacity-45">
         <div className="absolute -top-12 left-0 right-0">
           <InfiniteMarquee
             villas={villas}
@@ -87,7 +87,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
         </div>
 
         {/* Semi-transparent dark gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/65 to-neutral-950 backdrop-blur-[2px]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-black/85 via-black/65 to-neutral-950" />
       </div>
 
       {/* Main Container */}
@@ -235,7 +235,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         {/* OVAL ŞƏKİLDƏ ƏHATƏLƏYƏN ÇƏRÇİVƏ İÇİNDƏ CANLI KADR LENTİ */}
         <div id="marquee-section" className="mt-10 sm:mt-14">
-          <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] md:rounded-[4rem] border border-white/20 bg-gradient-to-b from-neutral-900/80 via-neutral-950/95 to-neutral-900/80 p-3 sm:p-6 backdrop-blur-2xl shadow-[0_0_80px_-20px_rgba(245,158,11,0.22),inset_0_0_30px_rgba(255,255,255,0.03)] ring-1 ring-white/10">
+          <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] md:rounded-[4rem] border border-white/20 bg-gradient-to-b from-neutral-900/95 via-neutral-950 to-neutral-900/95 p-3 sm:p-6 shadow-[0_0_80px_-20px_rgba(245,158,11,0.22),inset_0_0_30px_rgba(255,255,255,0.03)] ring-1 ring-white/10">
             <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 h-32 w-4/5 rounded-[50%] bg-radial from-amber-400/20 via-amber-500/5 to-transparent blur-xl" />
             <div className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 h-32 w-4/5 rounded-[50%] bg-radial from-amber-400/15 via-amber-500/5 to-transparent blur-xl" />
 

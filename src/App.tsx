@@ -128,7 +128,7 @@ export default function App() {
     if (selectedVilla) {
       const villaMeta = {
         title: `${selectedVilla.title} (${selectedVilla.region}) — ${selectedVilla.price} ₼/${selectedVilla.period} | bagevim.az`,
-        description: `${selectedVilla.location}. ${selectedVilla.bedrooms} yataq otağı, ${selectedVilla.capacity} nəfərlik, ${selectedVilla.poolType.toLowerCase()} hovuzlu, Kupça: ${selectedVilla.kupcaCode || 'təsdiqli'} bağ evi.`,
+        description: `${selectedVilla.location}. ${selectedVilla.bedrooms} yataq otağı, ${selectedVilla.capacity} nəfərlik, ${(selectedVilla.poolType || 'isidilən').toLowerCase()} hovuzlu, Kupça: ${selectedVilla.kupcaCode || 'təsdiqli'} bağ evi.`,
         path: `/?villa=${selectedVilla.id}`,
         image: selectedVilla.imageUrl,
         robots: 'index, follow',
@@ -460,10 +460,29 @@ export default function App() {
       {/* Floating 24/7 AI Chat Assistant Widget */}
       <AiChatWidget
         villas={villas}
+        currentUser={currentUser}
         onSelectVilla={(villa) => setSelectedVilla(villa)}
         onBookVilla={(villa) => handleOpenBookingForVilla(villa)}
         onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
         onPostListing={handlePostListing}
+        onOpenAuthCabinet={() => handleOpenAuth('Customer', currentUser ? 'profile' : 'login')}
+        onOpenBookingReceipt={(booking) => {
+          handleFlowComplete({
+            type: 'booking',
+            referenceCode: booking.id,
+            customerName: booking.customerName,
+            customerPhone: booking.customerPhoneFormatted || booking.customerPhone,
+            customerEmail: booking.userEmail,
+            villaTitle: booking.villaTitle || `${booking.region} Bağ Evi`,
+            region: booking.region,
+            checkInDate: booking.checkInDate,
+            checkOutDate: booking.checkOutDate,
+            nightsCount: booking.nightsCount,
+            totalPriceAzn: booking.totalPriceAzn,
+            depositAmountAzn: booking.depositAmountAzn,
+            paymentMethod: booking.paymentMethod,
+          });
+        }}
         onNavigateContact={() => navigateToRoute('contact')}
       />
 

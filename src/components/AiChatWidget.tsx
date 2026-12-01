@@ -13,7 +13,13 @@ import {
   ArrowUpRight,
 } from 'lucide-react';
 import { Villa } from '../data/villas';
-import { askBagevimAiChat, ChatMessage, ChatQuickActionType } from '../services/aiChat';
+import { BookingResponse, UserProfile } from '../services/api';
+import {
+  askBagevimAiChat,
+  ChatMessage,
+  ChatQuickAction,
+  isGeminiLiveEnabled,
+} from '../services/aiChat';
 import { formatAzn } from '../utils/ticker';
 import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 import { buildWhatsAppUrl } from '../config/siteConfig';
@@ -21,34 +27,56 @@ import { trackEvent } from '../utils/analytics';
 
 interface AiChatWidgetProps {
   villas: Villa[];
+  currentUser?: UserProfile | null;
   onSelectVilla: (villa: Villa) => void;
   onBookVilla: (villa?: Villa | null) => void;
   onOpenKupcaChecker: () => void;
   onPostListing: () => void;
+  onOpenAuthCabinet: () => void;
+  onOpenBookingReceipt: (booking: BookingResponse) => void;
   onNavigateContact: () => void;
 }
 
 const STARTER_QUESTIONS = [
   'Qəbələdə isidilən hovuzlu evlər',
+  'Bron kağızım gəlmədi, necə tapım?',
   '250 ₼-dək sərfəli villalar',
-  'Bron və 20% beh necə işləyir?',
-  'Kupça necə yoxlanılır?',
+  'Giriş-çıxış saatları və ləğvetmə',
 ];
 
 const INITIAL_WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome-msg',
   role: 'assistant',
-  text: 'Salam! 👋 Mən bagevim.az 24/7 AI köməkçisiyəm.\nBölgə, büdcə, qonaq sayı, Kupça yoxlaması və ya bron şərtləri ilə bağlı istənilən sualınızı yaza bilərsiniz.',
+  text:
+    'Salam! 👋 Mən bagevim.az 24/7 AI köməkçisiyəm.\n' +
+    'Ev seçimi, bron qəbzi, tarix dəyişikliyi, ödəniş/beh, Kupça yoxlaması, şifrə/kod, səyahət məsləhəti və ya şikayət — istənilən mövzuda sualınızı yaza bilərsiniz.',
   source: 'local',
   timestamp: new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }),
 };
 
+function renderFormattedChatText(text: string): React.ReactNode {
+  const segments = text.split(/(\*\*[^*]+\*\*)/g);
+  return segments.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**')) {
+      return (
+        <strong key={idx} className="font-bold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
   villas,
+  currentUser,
   onSelectVilla,
   onBookVilla,
   onOpenKupcaChecker,
   onPostListing,
+  onOpenAuthCabinet,
+  onOpenBookingReceipt,
   onNavigateContact,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -56,6 +84,7 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
   const [input, setInput] = useState('');
   const [isThinking, setIsThinking] = useState(false);
 
+  const geminiLive = isGeminiLiveEnabled();
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -66,7 +95,6 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
     }
   }, [isOpen, messages, isThinking]);
 
-  // Close widget on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
@@ -78,22 +106,31 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen]);
 
-  const handleQuickAction = (type: ChatQuickActionType) => {
-    if (type === 'booking') {
+  const handleQuickAction = (action: ChatQuickAction) => {
+    if (action.type === 'booking') {
       setIsOpen(false);
       onBookVilla(null);
-    } else if (type === 'kupca') {
+    } else if (action.type === 'kupca') {
       setIsOpen(false);
       onOpenKupcaChecker();
-    } else if (type === 'post-listing') {
+    } else if (action.type === 'post-listing') {
       setIsOpen(false);
       onPostListing();
-    } else if (type === 'contact') {
+    } else if (action.type === 'auth-cabinet') {
+      setIsOpen(false);
+      onOpenAuthCabinet();
+    } else if (action.type === 'open-receipt' && action.booking) {
+      setIsOpen(false);
+      onOpenBookingReceipt(action.booking);
+    } else if (action.type === 'contact') {
       setIsOpen(false);
       onNavigateContact();
-    } else if (type === 'whatsapp') {
+    } else if (action.type === 'whatsapp') {
       window.open(
-        buildWhatsAppUrl('Salam, bagevim.az AI chat bölməsindən yönləndirildim. Bağ evi seçimi üçün kömək istəyirəm.'),
+        buildWhatsAppUrl(
+          action.whatsappPrefill ||
+            'Salam, bagevim.az AI chat bölməsindən yönləndirildim. Kömək almaq istəyirəm.'
+        ),
         '_blank',
         'noopener,noreferrer'
       );
@@ -120,13 +157,14 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
     trackEvent('ai_chat_message', { query_length: trimmed.length });
 
     try {
-      const reply = await askBagevimAiChat(trimmed, nextHistory, villas);
+      const reply = await askBagevimAiChat(trimmed, nextHistory, villas, currentUser);
       const botMsg: ChatMessage = {
         id: `bot-${Date.now()}`,
         role: 'assistant',
         text: reply.text,
         villas: reply.villas,
         quickAction: reply.quickAction,
+        secondaryAction: reply.secondaryAction,
         source: reply.source,
         timestamp: new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' }),
       };
@@ -153,7 +191,6 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
 
   return (
     <>
-      {/* Floating Toggle Button (Positioned cleanly above WhatsApp on desktop & above MobileStickyCta on mobile) */}
       {!isOpen && (
         <button
           type="button"
@@ -162,7 +199,7 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
             trackEvent('cta_click', { location: 'floating_widget', type: 'open_ai_chat' });
           }}
           aria-label="AI Köməkçi Çatını Aç"
-          title="AI Köməkçi — Suallarınızı cavablandırır"
+          title="AI Köməkçi — İstənilən sualınızı cavablandırır"
           className="fixed bottom-20 right-4 md:bottom-20 md:right-5 z-40 group flex items-center gap-2 rounded-full border border-amber-300/60 bg-gradient-to-r from-amber-400 via-amber-500 to-amber-500 px-3.5 md:px-4 py-3 text-xs font-extrabold text-neutral-950 shadow-[0_12px_35px_rgba(245,158,11,0.4)] hover:brightness-110 hover:scale-105 active:scale-95 transition-all cursor-pointer"
         >
           <span className="relative flex h-4 w-4 items-center justify-center">
@@ -176,12 +213,11 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
         </button>
       )}
 
-      {/* Interactive AI Chat Drawer */}
       {isOpen && (
         <div
           role="dialog"
           aria-label="bagevim.az AI Köməkçi Çat"
-          className="fixed bottom-20 right-3 left-3 sm:left-auto sm:right-5 md:bottom-6 md:right-5 z-[65] flex h-[74vh] max-h-[600px] sm:w-[410px] flex-col overflow-hidden rounded-[2rem] border border-amber-400/35 bg-neutral-950/98 shadow-[0_25px_70px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
+          className="fixed bottom-20 right-3 left-3 sm:left-auto sm:right-5 md:bottom-6 md:right-5 z-[65] flex h-[74vh] max-h-[600px] sm:w-[420px] flex-col overflow-hidden rounded-[2rem] border border-amber-400/35 bg-neutral-950/98 shadow-[0_25px_70px_rgba(0,0,0,0.9)] backdrop-blur-2xl"
         >
           {/* Chat Header */}
           <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-neutral-900 via-neutral-950 to-neutral-900 px-4 py-3.5 shrink-0">
@@ -193,7 +229,7 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
               <div className="min-w-0">
                 <h3 className="text-sm font-extrabold text-white truncate">bagevim.az AI Köməkçi</h3>
                 <p className="text-[11px] text-emerald-400 font-semibold truncate">
-                  Onlayn · {villas.length} kupçalı bağ evi üzrə canlı cavab
+                  {geminiLive ? 'Gemini AI · Canlı 24/7 Dəstək' : 'Onlayn · 24/7 Ağıllı Dəstək'}
                 </p>
               </div>
             </div>
@@ -227,18 +263,18 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
               return (
                 <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end' : 'items-start'}`}>
                   <div
-                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
+                    className={`max-w-[92%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line ${
                       isUser
                         ? 'rounded-br-sm bg-gradient-to-r from-amber-400 to-amber-500 text-neutral-950 font-semibold shadow-md'
                         : 'rounded-bl-sm border border-white/10 bg-neutral-900/95 text-neutral-200'
                     }`}
                   >
-                    {msg.text}
+                    {isUser ? msg.text : renderFormattedChatText(msg.text)}
                   </div>
 
                   {/* Interactive Villa Recommendation Cards */}
                   {!isUser && msg.villas && msg.villas.length > 0 && (
-                    <div className="mt-2 w-full max-w-[94%] space-y-2">
+                    <div className="mt-2 w-full max-w-[95%] space-y-2">
                       {msg.villas.map((villa) => (
                         <div
                           key={villa.id}
@@ -299,16 +335,30 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
                     </div>
                   )}
 
-                  {/* Contextual Quick Action Button */}
-                  {!isUser && msg.quickAction && (
-                    <button
-                      type="button"
-                      onClick={() => handleQuickAction(msg.quickAction!.type)}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/15 px-3.5 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-400 hover:text-neutral-950 transition-colors cursor-pointer"
-                    >
-                      <span>{msg.quickAction.label}</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
+                  {/* Contextual Quick Action Buttons */}
+                  {!isUser && (msg.quickAction || msg.secondaryAction) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5 max-w-[95%]">
+                      {msg.quickAction && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAction(msg.quickAction!)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/45 bg-amber-400/15 px-3.5 py-1.5 text-[11px] font-bold text-amber-300 hover:bg-amber-400 hover:text-neutral-950 transition-colors cursor-pointer"
+                        >
+                          <span>{msg.quickAction.label}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {msg.secondaryAction && (
+                        <button
+                          type="button"
+                          onClick={() => handleQuickAction(msg.secondaryAction!)}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-neutral-900 px-3 py-1.5 text-[11px] font-semibold text-neutral-200 hover:border-emerald-400/50 hover:text-emerald-300 transition-colors cursor-pointer"
+                        >
+                          <span>{msg.secondaryAction.label}</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   )}
 
                   <span className="mt-1 px-1 text-[10px] text-neutral-500">{msg.timestamp}</span>
@@ -316,7 +366,6 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
               );
             })}
 
-            {/* Typing Indicator */}
             {isThinking && (
               <div className="flex items-start">
                 <div className="inline-flex items-center gap-2 rounded-2xl rounded-bl-sm border border-white/10 bg-neutral-900 px-3.5 py-2.5 text-xs text-neutral-300">
@@ -326,7 +375,6 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
               </div>
             )}
 
-            {/* Starter Quick-Question Chips (visible on fresh conversation) */}
             {messages.length === 1 && !isThinking && (
               <div className="pt-1 flex flex-wrap gap-1.5">
                 {STARTER_QUESTIONS.map((q) => (
@@ -356,7 +404,7 @@ export const AiChatWidget: React.FC<AiChatWidgetProps> = ({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={isThinking}
-              placeholder="Sualınızı yazın (məs: Qubada 6 nəfərlik ev)..."
+              placeholder="İstənilən sualınızı və ya probleminizi yazın..."
               aria-label="AI köməkçiyə sual yazın"
               className="flex-1 rounded-full border border-white/15 bg-neutral-950 px-4 py-2.5 text-xs text-white placeholder:text-neutral-500 focus:border-amber-400 focus:outline-none disabled:opacity-60"
             />

@@ -22,15 +22,11 @@
   .animate-marquee-left {
     animation: marqueeLeft var(--marquee-duration, 40s) linear infinite;
     will-change: transform;
-    backface-visibility: hidden;
-    transform-style: preserve-3d;
   }
 
   .animate-marquee-right {
     animation: marqueeRight var(--marquee-duration, 40s) linear infinite;
     will-change: transform;
-    backface-visibility: hidden;
-    transform-style: preserve-3d;
   }
 
   .pause-on-hover:hover {
@@ -38,8 +34,12 @@
   }
 }
 
-/* Smooth font rendering */
+/* Prevent white flash on mobile overscroll & ensure smooth font rendering */
+html,
 body {
+  background-color: #0a0a0a;
+  color: #f5f5f5;
+  overflow-x: hidden;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   text-rendering: optimizeLegibility;
 }
