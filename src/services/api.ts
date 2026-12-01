@@ -118,7 +118,7 @@ const defaultApiUrl =
   typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
     ? 'http://localhost:5000'
-    : 'https://bagevim-az-back.onrender.com';
+    : 'https://bagevim-az-back-1.onrender.com';
 
 const rawBaseUrl =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE_URL || defaultApiUrl;

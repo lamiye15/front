@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
   X,
   UserPlus,
@@ -79,6 +81,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const [tab, setTab] = useState<AuthModalTab>(initialTab);
   const [accountType, setAccountType] = useState<AccountTypeChoice>(initialAccountType);
+
+  useModalBehavior(isOpen, onClose);
 
   // Cabinet inner tabs
   const [customerCabinetTab, setCustomerCabinetTab] = useState<'bookings' | 'favorites' | 'info'>('bookings');
@@ -449,14 +453,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-y-auto bg-black/85 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-[2.5rem] border border-white/20 bg-neutral-900 p-6 sm:p-8 shadow-2xl">
+      <div className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] border border-white/20 bg-neutral-900 p-5 sm:p-8 shadow-2xl">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-400 hover:bg-white hover:text-black transition-colors cursor-pointer"
+          title="Bağla (ESC)"
+          className="sticky float-right top-0 z-20 -mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-neutral-800 text-neutral-200 hover:bg-amber-400 hover:text-neutral-950 transition-colors cursor-pointer"
           aria-label="Bağla"
         >
           <X className="h-5 w-5" />
@@ -1138,8 +1147,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <img
-                                src={v.imageUrl}
-                                alt={v.title}
+                                src={getOptimizedImageUrl(v.imageUrl, 240, 72)}
+                                alt={`${v.title} — ${v.region} sahibkar elanı`}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-14 w-20 rounded-xl object-cover shrink-0 border border-white/10"
                               />
                               <div className="min-w-0">
@@ -1686,7 +1697,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-neutral-950/80 p-2.5 hover:border-amber-400/40 cursor-pointer"
                           >
                             <div className="flex items-center gap-3">
-                              <img src={v.imageUrl} alt={v.title} className="h-12 w-16 rounded-lg object-cover" />
+                              <img
+                                src={getOptimizedImageUrl(v.imageUrl, 200, 72)}
+                                alt={`${v.title} — ${v.region} seçilmiş bağ evi`}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-12 w-16 rounded-lg object-cover"
+                              />
                               <div>
                                 <h5 className="text-xs font-bold text-white">{v.title}</h5>
                                 <p className="text-[11px] text-neutral-400">{v.region} · {v.price} ₼ / {v.period}</p>

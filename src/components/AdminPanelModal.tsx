@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
   X,
   ShieldCheck,
@@ -52,6 +54,8 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   onVillasChanged,
 }) => {
   const [section, setSection] = useState<AdminSection>('villas');
+
+  useModalBehavior(isOpen, onClose);
   const [stats, setStats] = useState<AdminStatsResponse | null>(null);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
@@ -261,7 +265,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 overflow-y-auto bg-black/90 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-5 bg-black/90 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
     >
@@ -456,8 +463,10 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <img
-                        src={v.imageUrl}
-                        alt={v.title}
+                        src={getOptimizedImageUrl(v.imageUrl, 240, 72)}
+                        alt={`${v.title} — ${v.region} admin siyahısı`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-16 w-24 rounded-xl object-cover shrink-0 border border-white/10"
                       />
                       <div className="min-w-0 flex-1">

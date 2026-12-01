@@ -1,0 +1,22 @@
+{
+  "name": "bagevim.az — Azərbaycanın Bütün Bağ Evləri və Villaları",
+  "short_name": "bagevim.az",
+  "description": "Qəbələ, Quba, Bakı, Naxçıvan, Gəncə, İsmayıllı və Şəkidə rəsmi kupçalı, isidilən hovuzlu bağ evləri və villaların onlayn bron portalı.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#f59e0b",
+  "lang": "az",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

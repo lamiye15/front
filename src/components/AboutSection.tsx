@@ -3,7 +3,7 @@ import { ShieldCheck, Mountain, Trees, Waves } from 'lucide-react';
 
 export const AboutSection: React.FC = () => {
   return (
-    <section id="about-section" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 border-t border-white/10">
+    <section id="about-section" className="scroll-mt-24 sm:scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 border-t border-white/10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left Column: Editorial Proposition */}
         <div className="lg:col-span-5 space-y-4">

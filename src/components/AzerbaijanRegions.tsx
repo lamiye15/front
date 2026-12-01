@@ -78,7 +78,7 @@ export const AzerbaijanRegions: React.FC<AzerbaijanRegionsProps> = ({
   onSelectRegion,
 }) => {
   return (
-    <div id="regions-section" className="mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div id="regions-section" className="scroll-mt-24 sm:scroll-mt-28 mx-auto mt-14 max-w-7xl px-4 sm:px-6 lg:px-8">
       {/* 
         Azərbaycanın Bütün İstirahət Bölgələri - Oval Əhatələyən Memarlıq Çərçivəsi 
       */}

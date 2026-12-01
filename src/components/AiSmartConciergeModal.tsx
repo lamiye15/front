@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { Villa } from '../data/villas';
 import { formatAzn } from '../utils/ticker';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface AiSmartConciergeModalProps {
   isOpen: boolean;
@@ -38,6 +40,8 @@ export const AiSmartConciergeModal: React.FC<AiSmartConciergeModalProps> = ({
   const [vibe, setVibe] = useState<VibePreference>('all');
   const [mustHaveHeatedPool, setMustHaveHeatedPool] = useState<boolean>(true);
   const [mustHaveSauna, setMustHaveSauna] = useState<boolean>(false);
+
+  useModalBehavior(isOpen, onClose);
 
   const recommendations = useMemo(() => {
     const scored = villas
@@ -109,14 +113,19 @@ export const AiSmartConciergeModal: React.FC<AiSmartConciergeModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-5 overflow-y-auto bg-black/85 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-5 bg-black/85 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-4xl max-h-[93vh] overflow-y-auto rounded-[2.5rem] border border-amber-400/35 bg-neutral-900 p-6 sm:p-8 shadow-2xl">
+      <div className="relative w-full max-w-4xl max-h-[92vh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] border border-amber-400/35 bg-neutral-900 p-5 sm:p-8 shadow-2xl">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-400 hover:bg-white hover:text-black transition-colors cursor-pointer"
+          title="Bağla (ESC)"
+          className="sticky float-right top-0 z-20 -mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-neutral-800 text-neutral-200 hover:bg-amber-400 hover:text-neutral-950 transition-colors cursor-pointer"
           aria-label="Bağla"
         >
           <X className="h-5 w-5" />
@@ -281,7 +290,13 @@ export const AiSmartConciergeModal: React.FC<AiSmartConciergeModalProps> = ({
             >
               <div className="flex items-center gap-4 min-w-0">
                 <div className="relative h-24 w-32 rounded-2xl overflow-hidden shrink-0 border border-white/10">
-                  <img src={villa.imageUrl} alt={villa.title} className="h-full w-full object-cover" />
+                  <img
+                    src={getOptimizedImageUrl(villa.imageUrl, 360, 72)}
+                    alt={`${villa.title} — ${villa.region} AI tövsiyə bağ evi`}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
                   <span className="absolute top-1.5 left-1.5 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-neutral-950">
                     #{index + 1} · {matchPercent}% Uyğun
                   </span>

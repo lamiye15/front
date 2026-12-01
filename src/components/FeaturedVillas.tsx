@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Villa } from '../data/villas';
 import { formatAzn, filterVillas, VillaFilters } from '../utils/ticker';
+import { OptimizedImage } from './OptimizedImage';
 import {
   MapPin,
   Waves,
@@ -13,10 +14,13 @@ import {
   Search,
   Sparkles,
   Users,
+  Loader2,
+  RotateCcw,
 } from 'lucide-react';
 
 interface FeaturedVillasProps {
   villas: Villa[];
+  isLoading?: boolean;
   activeFilters: VillaFilters;
   favoriteIds?: string[];
   compareIds?: string[];
@@ -32,6 +36,7 @@ type SortMode = 'featured' | 'price-asc' | 'price-desc' | 'rating-desc' | 'capac
 
 export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
   villas,
+  isLoading = false,
   activeFilters,
   favoriteIds = [],
   compareIds = [],
@@ -45,6 +50,12 @@ export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('featured');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  // Reset local search/favorites override when user selects a region or "Bütün Azərbaycanı Göstər"
+  useEffect(() => {
+    setOnlyFavorites(false);
+    setSearchTerm('');
+  }, [activeFilters.region, activeFilters.type, activeFilters.hasPool]);
 
   const baseFiltered = filterVillas(villas, activeFilters);
 
@@ -82,7 +93,7 @@ export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
   ];
 
   return (
-    <section id="villas-grid" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
+    <section id="villas-grid" className="scroll-mt-24 sm:scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14">
       <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] md:rounded-[4rem] border border-white/20 bg-gradient-to-b from-neutral-900/85 via-neutral-950 to-neutral-900/85 p-6 sm:p-10 backdrop-blur-2xl shadow-[0_0_90px_-20px_rgba(245,158,11,0.2),inset_0_0_30px_rgba(255,255,255,0.03)] ring-1 ring-white/10">
         {/* Ambient Glow */}
         <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 h-40 w-4/5 rounded-[50%] bg-radial from-amber-400/20 via-amber-500/5 to-transparent blur-2xl" />
@@ -97,8 +108,16 @@ export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-white">
               Azərbaycanın Bütün Bölgələri Üzrə Bağ Evləri və Villalar
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-neutral-400">
-              {filtered.length} aktiv təklif tapıldı · Hər bir mülkün Kupça kodu, sahibkarı və adambaşı qiyməti göstərilir
+            <p className="mt-1 text-xs sm:text-sm text-neutral-400 flex flex-wrap items-center gap-2">
+              <span>
+                {filtered.length} aktiv təklif tapıldı · Hər bir mülkün Kupça kodu, sahibkarı və adambaşı qiyməti göstərilir
+              </span>
+              {isLoading && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 text-[11px] font-semibold text-amber-300">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <span>Məlumatlar yenilənir...</span>
+                </span>
+              )}
             </p>
           </div>
 
@@ -194,33 +213,70 @@ export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
           </div>
         </div>
 
-        {/* Grid of Villas */}
+        {/* Grid of Villas (with Skeleton Loading & Empty State) */}
         <div className="relative z-10 mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {filtered.map((villa) => {
-            const isFav = favoriteIds.includes(villa.id);
-            const isCompared = compareIds.includes(villa.id);
-            const perPersonPrice = Math.max(15, Math.round(villa.price / Math.max(1, villa.capacity)));
-
-            return (
+          {isLoading && villas.length === 0 ? (
+            Array.from({ length: 6 }).map((_, idx) => (
               <div
-                key={villa.id}
-                onClick={() => onSelectVilla(villa)}
-                className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/90 transition-all duration-300 hover:border-amber-400/60 hover:shadow-2xl hover:shadow-amber-500/15 hover:scale-[1.012] cursor-pointer"
+                key={`skeleton-${idx}`}
+                aria-hidden="true"
+                className="flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/90 animate-pulse"
               >
-                {/* Image Thumbnail */}
-                <div className="relative h-64 w-full overflow-hidden bg-neutral-950">
-                  <img
-                    src={villa.imageUrl}
-                    alt={villa.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80';
-                    }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-transparent to-transparent" />
+                <div className="h-64 w-full bg-neutral-800/80" />
+                <div className="p-5 space-y-3">
+                  <div className="h-3 w-2/3 rounded-full bg-neutral-800" />
+                  <div className="h-5 w-5/6 rounded-full bg-neutral-800" />
+                  <div className="h-3 w-1/2 rounded-full bg-neutral-800" />
+                  <div className="h-10 w-full rounded-xl bg-neutral-800/60" />
+                  <div className="flex items-center justify-between pt-2">
+                    <div className="h-6 w-24 rounded-full bg-neutral-800" />
+                    <div className="h-8 w-20 rounded-full bg-neutral-800" />
+                  </div>
+                </div>
+              </div>
+            ))
+          ) : filtered.length === 0 ? (
+            <div className="col-span-full rounded-3xl border border-white/10 bg-neutral-950/80 p-10 text-center space-y-3">
+              <p className="text-base font-bold text-white">Seçilmiş filtrlərə uyğun bağ evi tapılmadı</p>
+              <p className="text-xs text-neutral-400">
+                Axtarış sözünü və ya bölgə filtrini sıfırlayaraq bütün {villas.length} elana baxa bilərsiniz.
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setOnlyFavorites(false);
+                  onFilterChange({ region: 'Bütün regionlar', type: 'Bütün növlər' });
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-5 py-2 text-xs font-extrabold text-neutral-950 hover:bg-amber-300 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Filtrləri Sıfırla</span>
+              </button>
+            </div>
+          ) : (
+            filtered.map((villa) => {
+              const isFav = favoriteIds.includes(villa.id);
+              const isCompared = compareIds.includes(villa.id);
+              const perPersonPrice = Math.max(15, Math.round(villa.price / Math.max(1, villa.capacity)));
+
+              return (
+                <div
+                  key={villa.id}
+                  onClick={() => onSelectVilla(villa)}
+                  className="group relative flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-neutral-900/90 transition-all duration-300 hover:border-amber-400/60 hover:shadow-2xl hover:shadow-amber-500/15 hover:scale-[1.012] cursor-pointer"
+                >
+                  {/* Optimized Image Thumbnail */}
+                  <div className="relative h-64 w-full overflow-hidden bg-neutral-950">
+                    <OptimizedImage
+                      src={villa.imageUrl}
+                      alt={`${villa.title} — ${villa.region}, ${villa.zone} ${villa.hasPool ? 'hovuzlu ' : ''}bağ evi`}
+                      targetWidth={720}
+                      quality={75}
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-transparent to-transparent" />
 
                   {villa.badge && (
                     <div className="absolute top-3.5 left-3.5 rounded-full bg-amber-500/95 px-3 py-1 text-[11px] font-bold text-neutral-950 shadow-md backdrop-blur-md">
@@ -356,9 +412,10 @@ export const FeaturedVillas: React.FC<FeaturedVillasProps> = ({
                     </button>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </section>

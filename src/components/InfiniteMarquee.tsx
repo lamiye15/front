@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Villa } from '../data/villas';
 import { duplicateForInfiniteLoop, formatAzn, calculateMarqueeDuration } from '../utils/ticker';
+import { OptimizedImage } from './OptimizedImage';
 import { Eye, Waves, MapPin, Maximize2, Compass } from 'lucide-react';
 
 interface InfiniteMarqueeProps {
@@ -65,16 +66,13 @@ export const InfiniteMarquee: React.FC<InfiniteMarqueeProps> = ({
             >
               {/* Real Architecture & Villa Photography */}
               <div className="absolute inset-0 h-full w-full overflow-hidden bg-neutral-950">
-                <img
+                <OptimizedImage
                   src={villa.imageUrl}
-                  alt={villa.title}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
+                  alt={`${villa.title} — ${villa.region}, ${villa.zone} bağ evi`}
+                  targetWidth={variant === 'compact' ? 420 : 640}
+                  quality={72}
+                  sizes={variant === 'compact' ? '300px' : '410px'}
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                  onError={(e) => {
-                    // Fallback to high-res backup image if network hiccups
-                    e.currentTarget.src = 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80';
-                  }}
                 />
 
                 {/* Subtle light overlay */}

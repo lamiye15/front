@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /tesekkur
+
+Sitemap: https://bagevim.az/sitemap.xml

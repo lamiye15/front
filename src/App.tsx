@@ -14,6 +14,14 @@ import { AdminPanelModal } from './components/AdminPanelModal';
 import { AiSmartConciergeModal } from './components/AiSmartConciergeModal';
 import { KupcaLiveVerifierModal } from './components/KupcaLiveVerifierModal';
 import { VillaCompareModal } from './components/VillaCompareModal';
+import { NotFoundPage } from './components/NotFoundPage';
+import { ThankYouPage, ThankYouSummary } from './components/ThankYouPage';
+import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
+import { TermsOfUsePage } from './components/TermsOfUsePage';
+import { ContactPage } from './components/ContactPage';
+import { CookieBanner } from './components/CookieBanner';
+import { MobileStickyCta } from './components/MobileStickyCta';
+import { AiChatWidget } from './components/AiChatWidget';
 import {
   fetchVillasFromApi,
   fetchRegionsFromApi,
@@ -25,15 +33,43 @@ import {
 } from './services/api';
 import { AZERBAIJAN_REGIONS } from './components/AzerbaijanRegions';
 import { Scale, X, MessageCircle } from 'lucide-react';
+import {
+  AppRoute,
+  PAGE_META_MAP,
+  applyPageMeta,
+  resolveRouteFromPath,
+} from './utils/seo';
+import {
+  initializeAnalyticsWithDefaultConsent,
+  trackEvent,
+  trackPageView,
+} from './utils/analytics';
+import { buildWhatsAppUrl } from './config/siteConfig';
+
+const ROUTE_TO_PATH: Record<Exclude<AppRoute, 'not-found'>, string> = {
+  home: '/',
+  contact: '/elaqe',
+  privacy: '/gizlilik-siyaseti',
+  terms: '/istifade-sertleri',
+  'thank-you': '/tesekkur',
+};
 
 export default function App() {
+  const [currentPath, setCurrentPath] = useState<string>(() => window.location.pathname || '/');
+  const currentRoute: AppRoute = resolveRouteFromPath(currentPath);
+
   const [villas, setVillas] = useState<Villa[]>(VILLAS);
   const [regions, setRegions] = useState<RegionSummaryResponse[]>(AZERBAIJAN_REGIONS);
+  const [isLoadingVillas, setIsLoadingVillas] = useState<boolean>(true);
   const [selectedVilla, setSelectedVilla] = useState<Villa | null>(null);
   const [bookingVilla, setBookingVilla] = useState<Villa | null>(null);
   const [bookingCheckInDate, setBookingCheckInDate] = useState<string | undefined>(undefined);
   const [bookingCheckOutDate, setBookingCheckOutDate] = useState<string | undefined>(undefined);
   const [isBookingOpen, setIsBookingOpen] = useState<boolean>(false);
+
+  // Thank-You page payload & Cookie settings trigger
+  const [thankYouSummary, setThankYouSummary] = useState<ThankYouSummary | null>(null);
+  const [cookieSettingsOpen, setCookieSettingsOpen] = useState<boolean>(false);
 
   // Auth & User state
   const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => getSavedAuthSession().user);
@@ -63,20 +99,89 @@ export default function App() {
     type: 'Bütün növlər',
   });
 
+  // Initialize consent-aware analytics once
+  useEffect(() => {
+    initializeAnalyticsWithDefaultConsent();
+  }, []);
+
+  // Listen to browser back/forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname || '/');
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToRoute = useCallback((route: AppRoute) => {
+    if (route === 'not-found') return;
+    const nextPath = ROUTE_TO_PATH[route];
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+    }
+    setCurrentPath(nextPath);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  // Dynamic Meta Title, Meta Description, Open Graph & Analytics page_view per page / active villa / region
+  useEffect(() => {
+    if (selectedVilla) {
+      const villaMeta = {
+        title: `${selectedVilla.title} (${selectedVilla.region}) — ${selectedVilla.price} ₼/${selectedVilla.period} | bagevim.az`,
+        description: `${selectedVilla.location}. ${selectedVilla.bedrooms} yataq otağı, ${selectedVilla.capacity} nəfərlik, ${selectedVilla.poolType.toLowerCase()} hovuzlu, Kupça: ${selectedVilla.kupcaCode || 'təsdiqli'} bağ evi.`,
+        path: `/?villa=${selectedVilla.id}`,
+        image: selectedVilla.imageUrl,
+        robots: 'index, follow',
+        ogType: 'article' as const,
+      };
+      applyPageMeta(villaMeta);
+      trackPageView(villaMeta.path, villaMeta.title);
+      trackEvent('view_item', {
+        item_id: selectedVilla.id,
+        item_name: selectedVilla.title,
+        region: selectedVilla.region,
+        price: selectedVilla.price,
+      });
+      return;
+    }
+
+    if (currentRoute === 'home' && activeFilters.region && activeFilters.region !== 'Bütün regionlar') {
+      const regionMeta = {
+        title: `${activeFilters.region} Bağ Evləri və Hovuzlu Villalar | bagevim.az`,
+        description: `${activeFilters.region} bölgəsində rəsmi kupçalı, isidilən hovuzlu ən yaxşı bağ evləri və villaların günlük və mövsümi onlayn bronu.`,
+        path: '/',
+        robots: 'index, follow',
+        ogType: 'website' as const,
+      };
+      applyPageMeta(regionMeta);
+      trackPageView(`/?region=${encodeURIComponent(activeFilters.region)}`, regionMeta.title);
+      return;
+    }
+
+    const pageMeta = PAGE_META_MAP[currentRoute];
+    applyPageMeta(pageMeta);
+    trackPageView(currentPath, pageMeta.title);
+  }, [currentRoute, currentPath, selectedVilla, activeFilters.region]);
+
   const refreshDataFromBackend = useCallback(async () => {
-    const [villasResult, regionsResult] = await Promise.all([
-      fetchVillasFromApi(),
-      fetchRegionsFromApi(),
-    ]);
-    setVillas(villasResult.villas);
-    setRegions(regionsResult);
+    setIsLoadingVillas(true);
+    try {
+      const [villasResult, regionsResult] = await Promise.all([
+        fetchVillasFromApi(),
+        fetchRegionsFromApi(),
+      ]);
+      setVillas(villasResult.villas);
+      setRegions(regionsResult);
+    } finally {
+      setIsLoadingVillas(false);
+    }
   }, []);
 
   useEffect(() => {
     refreshDataFromBackend();
   }, [refreshDataFromBackend]);
 
-  // Gizli Admin URL marşrutu: yalnız sayt rəhbərliyi /#admin və ya ?admin=1 yazdıqda açılır (tap.az / bina.az kimi üzdə görünmür)
+  // Gizli Admin URL marşrutu
   useEffect(() => {
     const checkSecretAdminRoute = () => {
       if (
@@ -110,6 +215,17 @@ export default function App() {
   }, [villas]);
 
   const handleNavigateSection = (id: string) => {
+    if (currentRoute !== 'home') {
+      navigateToRoute('home');
+      setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 120);
+      return;
+    }
+
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
@@ -129,8 +245,6 @@ export default function App() {
     setIsAuthOpen(true);
   };
 
-  // "+ Elan yerləşdir" düyməsi (tap.az / bina.az məntiqi ilə):
-  // Əgər istifadəçi daxil olubsa birbaşa elan yerləşdirmə pəncərəsini açır, daxil olmayıbsa Ev Sahibi qeydiyyatı / girişini açır
   const handlePostListing = () => {
     if (currentUser?.role === 'Admin') {
       setIsAdminPanelOpen(true);
@@ -171,11 +285,25 @@ export default function App() {
     });
   };
 
+  const handleCloseVillaModal = useCallback(() => {
+    setSelectedVilla(null);
+    if (window.location.search.includes('villa=')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('villa');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+    }
+  }, []);
+
+  const handleFlowComplete = (summary: ThankYouSummary) => {
+    setThankYouSummary(summary);
+    navigateToRoute('thank-you');
+  };
+
   const activeFavoriteIds = currentUser ? currentUser.favoriteVillaIds || [] : guestFavoriteIds;
 
   return (
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-amber-500 selection:text-neutral-950">
-      {/* Floating Translucent Oval Header: tap.az / bina.az stilində təmiz 'Giriş' və '+ Elan yerləşdir' */}
+      {/* Floating Translucent Oval Header */}
       <Header
         currentUser={currentUser}
         onOpenAuth={() => handleOpenAuth('Customer', currentUser ? 'profile' : 'login')}
@@ -184,48 +312,93 @@ export default function App() {
         onOpenAiConcierge={() => setIsAiConciergeOpen(true)}
         onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
         onNavigateSection={handleNavigateSection}
+        onNavigateRoute={navigateToRoute}
       />
 
-      {/* Main Content Area */}
+      {/* Main Content Area (Multi-page client routing + Custom 404) */}
       <main className="flex-1">
-        {/* Hero Section with Infinite Marquee and 'Azərbaycanın bütün bağ evləri' */}
-        <HeroSection
-          villas={villas}
-          regions={regions}
-          onSelectVilla={(villa) => setSelectedVilla(villa)}
-          onFilterChange={(filters) => setActiveFilters(filters)}
-        />
+        {currentRoute === 'home' && (
+          <>
+            <HeroSection
+              villas={villas}
+              regions={regions}
+              onSelectVilla={(villa) => setSelectedVilla(villa)}
+              onFilterChange={(filters) => setActiveFilters(filters)}
+              onOpenBooking={() => handleOpenBookingForVilla(null)}
+              onOpenAiConcierge={() => setIsAiConciergeOpen(true)}
+            />
 
-        {/* Azerbaijan-First Live Interactive Villa Radar Map & Pool/Weather/Distance Explorer */}
-        <AzerbaijanInteractiveMap
-          villas={villas}
-          selectedRegion={activeFilters.region || 'Bütün regionlar'}
-          onSelectRegion={(region) => setActiveFilters((prev) => ({ ...prev, region }))}
-          onSelectVilla={(villa) => setSelectedVilla(villa)}
-          onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
-        />
+            <AzerbaijanInteractiveMap
+              villas={villas}
+              selectedRegion={activeFilters.region || 'Bütün regionlar'}
+              onSelectRegion={(region) => setActiveFilters((prev) => ({ ...prev, region }))}
+              onSelectVilla={(villa) => setSelectedVilla(villa)}
+              onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
+            />
 
-        {/* Featured Villas Grid Section with Real Photography, Favorites, Compare & Per-Person Pricing */}
-        <FeaturedVillas
-          villas={villas}
-          activeFilters={activeFilters}
-          favoriteIds={activeFavoriteIds}
-          compareIds={compareVillas.map((v) => v.id)}
-          onSelectVilla={(villa) => setSelectedVilla(villa)}
-          onFilterChange={(filters) => setActiveFilters(filters)}
-          onToggleFavorite={handleToggleFavorite}
-          onToggleCompare={handleToggleCompare}
-          onOpenAiConcierge={() => setIsAiConciergeOpen(true)}
-          onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
-        />
+            <FeaturedVillas
+              villas={villas}
+              isLoading={isLoadingVillas}
+              activeFilters={activeFilters}
+              favoriteIds={activeFavoriteIds}
+              compareIds={compareVillas.map((v) => v.id)}
+              onSelectVilla={(villa) => setSelectedVilla(villa)}
+              onFilterChange={(filters) => setActiveFilters(filters)}
+              onToggleFavorite={handleToggleFavorite}
+              onToggleCompare={handleToggleCompare}
+              onOpenAiConcierge={() => setIsAiConciergeOpen(true)}
+              onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
+            />
 
-        {/* About & Trust Section */}
-        <AboutSection />
+            <AboutSection />
+          </>
+        )}
+
+        {currentRoute === 'contact' && (
+          <ContactPage
+            onNavigateHome={() => navigateToRoute('home')}
+            onNavigatePrivacy={() => navigateToRoute('privacy')}
+            onSubmitted={handleFlowComplete}
+          />
+        )}
+
+        {currentRoute === 'privacy' && (
+          <PrivacyPolicyPage
+            onNavigateHome={() => navigateToRoute('home')}
+            onOpenCookieSettings={() => setCookieSettingsOpen(true)}
+            onNavigateTerms={() => navigateToRoute('terms')}
+          />
+        )}
+
+        {currentRoute === 'terms' && (
+          <TermsOfUsePage
+            onNavigateHome={() => navigateToRoute('home')}
+            onNavigatePrivacy={() => navigateToRoute('privacy')}
+            onNavigateContact={() => navigateToRoute('contact')}
+          />
+        )}
+
+        {currentRoute === 'thank-you' && (
+          <ThankYouPage
+            summary={thankYouSummary}
+            onNavigateHome={() => navigateToRoute('home')}
+            onNavigateContact={() => navigateToRoute('contact')}
+          />
+        )}
+
+        {currentRoute === 'not-found' && (
+          <NotFoundPage
+            requestedPath={currentPath}
+            onNavigateHome={() => navigateToRoute('home')}
+            onNavigateContact={() => navigateToRoute('contact')}
+            onOpenBooking={() => handleOpenBookingForVilla(null)}
+          />
+        )}
       </main>
 
-      {/* Floating Comparison Bar (when user selects villas to compare) */}
-      {compareVillas.length > 0 && (
-        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl rounded-full border border-amber-400/50 bg-neutral-900/95 px-4 sm:px-6 py-3 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-3">
+      {/* Floating Comparison Bar (lifted above sticky mobile CTA on small screens) */}
+      {compareVillas.length > 0 && currentRoute === 'home' && (
+        <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-2xl rounded-full border border-amber-400/50 bg-neutral-900/95 px-4 sm:px-6 py-3 shadow-2xl backdrop-blur-xl flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-400 text-neutral-950 font-bold shrink-0">
               <Scale className="h-4 w-4" />
@@ -246,13 +419,14 @@ export default function App() {
               onClick={() => setIsCompareModalOpen(true)}
               className="rounded-full bg-amber-400 px-4 py-1.5 text-xs font-extrabold text-neutral-950 hover:bg-amber-300 cursor-pointer"
             >
-              Yan-Yana Müqayisə Et
+              Müqayisə Et
             </button>
             <button
               type="button"
               onClick={() => setCompareVillas([])}
               className="flex h-7 w-7 items-center justify-center rounded-full bg-neutral-800 text-neutral-400 hover:text-white cursor-pointer"
               title="Təmizlə"
+              aria-label="Müqayisə siyahısını təmizlə"
             >
               <X className="h-4 w-4" />
             </button>
@@ -260,36 +434,69 @@ export default function App() {
         </div>
       )}
 
-      {/* Footer */}
-      <Footer onOpenBooking={() => handleOpenBookingForVilla(null)} />
+      {/* Footer with Real Contact Info, Legal Links & Cookie Preferences */}
+      <Footer
+        onOpenBooking={() => handleOpenBookingForVilla(null)}
+        onNavigateRoute={navigateToRoute}
+        onOpenCookieSettings={() => setCookieSettingsOpen(true)}
+      />
 
-      {/* Floating 24/7 WhatsApp Quick Concierge Button */}
+      {/* Sticky Mobile CTA Bar (< md) */}
+      <MobileStickyCta onOpenBooking={() => handleOpenBookingForVilla(null)} />
+
+      {/* Desktop Floating 24/7 WhatsApp Quick Concierge Button (>= md) */}
       <a
-        href="https://wa.me/994502220000?text=Salam%2C%20bagevim.az%20sayt%C4%B1ndan%20ba%C4%9F%20evi%20se%C3%A7imi%20%C3%BC%C3%A7%C3%BCn%20m%C9%99sl%C9%99h%C9%99t%20almaq%20ist%C9%99yir%C9%99m."
+        href={buildWhatsAppUrl('Salam, bagevim.az saytından bağ evi seçimi üçün məsləhət almaq istəyirəm.')}
         target="_blank"
         rel="noopener noreferrer"
-        className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-2xl shadow-emerald-600/35 hover:bg-emerald-500 hover:scale-105 transition-all"
+        onClick={() => trackEvent('cta_click', { location: 'desktop_floating', type: 'whatsapp' })}
+        className="hidden md:flex fixed bottom-5 right-5 z-40 items-center gap-2 rounded-full bg-emerald-600 px-4 py-3 text-xs font-extrabold text-white shadow-2xl shadow-emerald-600/35 hover:bg-emerald-500 hover:scale-105 transition-all"
         title="WhatsApp Canlı Dəstək"
       >
         <MessageCircle className="h-4 w-4" />
-        <span className="hidden sm:inline">24/7 WhatsApp Dəstək</span>
+        <span>24/7 WhatsApp Dəstək</span>
       </a>
 
-      {/* Villa Details, Kupça Verification, Availability Calendar & Live Guest Reviews Modal */}
+      {/* Floating 24/7 AI Chat Assistant Widget */}
+      <AiChatWidget
+        villas={villas}
+        onSelectVilla={(villa) => setSelectedVilla(villa)}
+        onBookVilla={(villa) => handleOpenBookingForVilla(villa)}
+        onOpenKupcaChecker={() => setIsKupcaVerifierOpen(true)}
+        onPostListing={handlePostListing}
+        onNavigateContact={() => navigateToRoute('contact')}
+      />
+
+      {/* GDPR / Consent-Aware Cookie Banner */}
+      <CookieBanner
+        forceOpen={cookieSettingsOpen}
+        onCloseForced={() => setCookieSettingsOpen(false)}
+        onNavigatePrivacy={() => {
+          setCookieSettingsOpen(false);
+          navigateToRoute('privacy');
+        }}
+        onConsentSaved={(prefs) => {
+          if (prefs.analytics) {
+            trackPageView(currentPath, document.title);
+          }
+        }}
+      />
+
+      {/* Villa Details Modal */}
       <VillaModal
         villa={selectedVilla}
         allVillas={villas}
         currentUser={currentUser}
-        onClose={() => setSelectedVilla(null)}
+        onClose={handleCloseVillaModal}
         onSelectVilla={(v) => setSelectedVilla(v)}
         onVillaRated={refreshDataFromBackend}
         onBookVilla={(villa, checkIn, checkOut) => {
-          setSelectedVilla(null);
+          handleCloseVillaModal();
           handleOpenBookingForVilla(villa, checkIn, checkOut);
         }}
       />
 
-      {/* Quick Booking Modal connected to C# Backend API */}
+      {/* Quick Booking Modal -> Redirects to /tesekkur Thank-You Page on Success */}
       <BookingModal
         isOpen={isBookingOpen}
         initialVilla={bookingVilla}
@@ -300,9 +507,12 @@ export default function App() {
           setIsBookingOpen(false);
           setBookingVilla(null);
         }}
+        onBookingSuccess={handleFlowComplete}
+        onNavigateTerms={() => navigateToRoute('terms')}
+        onNavigatePrivacy={() => navigateToRoute('privacy')}
       />
 
-      {/* Dual Login & Personal Cabinets (Müştəri Şəxsi Kabineti & Ev Sahibi Şəxsi Kabineti) */}
+      {/* Dual Login & Personal Cabinets */}
       <AuthModal
         isOpen={isAuthOpen}
         initialTab={authTab}
@@ -326,7 +536,7 @@ export default function App() {
         onSelectVilla={(villa) => setSelectedVilla(villa)}
       />
 
-      {/* Admin Panel for Managing All Houses, Hosts, and Customer Bookings */}
+      {/* Admin Panel */}
       <AdminPanelModal
         isOpen={isAdminPanelOpen}
         currentUser={currentUser}
@@ -335,7 +545,7 @@ export default function App() {
         onVillasChanged={refreshDataFromBackend}
       />
 
-      {/* AI Smart Villa Concierge & Group Per-Person Split Cost Calculator */}
+      {/* AI Smart Villa Concierge */}
       <AiSmartConciergeModal
         isOpen={isAiConciergeOpen}
         villas={villas}
@@ -344,7 +554,7 @@ export default function App() {
         onBookVilla={(villa) => handleOpenBookingForVilla(villa)}
       />
 
-      {/* Official Kupça (Çıxarış) & Property Owner Live Registry Verifier */}
+      {/* Official Kupça Verifier */}
       <KupcaLiveVerifierModal
         isOpen={isKupcaVerifierOpen}
         villas={villas}
@@ -352,7 +562,7 @@ export default function App() {
         onSelectVilla={(villa) => setSelectedVilla(villa)}
       />
 
-      {/* Side-by-Side Villa Comparison Table Modal */}
+      {/* Side-by-Side Villa Comparison Modal */}
       <VillaCompareModal
         isOpen={isCompareModalOpen}
         compareVillas={compareVillas}

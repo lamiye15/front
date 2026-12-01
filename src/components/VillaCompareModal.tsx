@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { Villa } from '../data/villas';
 import { formatAzn } from '../utils/ticker';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface VillaCompareModalProps {
   isOpen: boolean;
@@ -33,18 +35,25 @@ export const VillaCompareModal: React.FC<VillaCompareModalProps> = ({
   onSelectVilla,
   onBookVilla,
 }) => {
+  useModalBehavior(isOpen && compareVillas.length > 0, onClose);
+
   if (!isOpen || compareVillas.length === 0) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-black/85 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-6 bg-black/85 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-[2.5rem] border border-amber-400/35 bg-neutral-900 p-6 sm:p-8 shadow-2xl">
+      <div className="relative w-full max-w-5xl max-h-[92vh] overflow-y-auto rounded-[2rem] sm:rounded-[2.5rem] border border-amber-400/35 bg-neutral-900 p-5 sm:p-8 shadow-2xl">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-400 hover:bg-white hover:text-black transition-colors cursor-pointer"
+          title="Bağla (ESC)"
+          className="sticky float-right top-0 z-20 -mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-neutral-800 text-neutral-200 hover:bg-amber-400 hover:text-neutral-950 transition-colors cursor-pointer"
           aria-label="Bağla"
         >
           <X className="h-5 w-5" />
@@ -89,7 +98,13 @@ export const VillaCompareModal: React.FC<VillaCompareModalProps> = ({
               >
                 <div>
                   <div className="relative h-44 w-full">
-                    <img src={v.imageUrl} alt={v.title} className="h-full w-full object-cover" />
+                    <img
+                      src={getOptimizedImageUrl(v.imageUrl, 520, 75)}
+                      alt={`${v.title} — ${v.region} müqayisə şəkli`}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
                     <button
                       type="button"
                       onClick={() => onRemoveFromCompare(v.id)}

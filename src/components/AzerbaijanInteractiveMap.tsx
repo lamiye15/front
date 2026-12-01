@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Villa } from '../data/villas';
 import { formatAzn } from '../utils/ticker';
+import { getOptimizedImageUrl } from '../utils/imageOptimizer';
 import {
   MapPin,
   ThermometerSun,
@@ -155,7 +156,7 @@ export const AzerbaijanInteractiveMap: React.FC<AzerbaijanInteractiveMapProps> =
   const minPrice = spotVillas.length > 0 ? Math.min(...spotVillas.map((v) => v.price)) : 220;
 
   return (
-    <section id="interactive-map-section" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
+    <section id="interactive-map-section" className="scroll-mt-24 sm:scroll-mt-28 mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-12">
       <div className="relative overflow-hidden rounded-[2.5rem] sm:rounded-[3.5rem] border border-amber-400/30 bg-gradient-to-br from-neutral-900/95 via-neutral-950 to-neutral-900/95 p-6 sm:p-10 shadow-[0_0_90px_-20px_rgba(245,158,11,0.22)]">
         {/* Top Header */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-white/10 pb-6">
@@ -377,8 +378,10 @@ export const AzerbaijanInteractiveMap: React.FC<AzerbaijanInteractiveMapProps> =
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <img
-                        src={villa.imageUrl}
-                        alt={villa.title}
+                        src={getOptimizedImageUrl(villa.imageUrl, 240, 72)}
+                        alt={`${villa.title} — ${villa.region} xəritə baxışı`}
+                        loading="lazy"
+                        decoding="async"
                         className="h-14 w-20 rounded-xl object-cover shrink-0"
                       />
                       <div className="min-w-0">

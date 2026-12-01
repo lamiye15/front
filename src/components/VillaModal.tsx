@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Villa } from '../data/villas';
 import { formatAzn } from '../utils/ticker';
+import { getOptimizedImageUrl, FALLBACK_VILLA_IMAGE } from '../utils/imageOptimizer';
+import { SITE_CONFIG, buildWhatsAppUrl } from '../config/siteConfig';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 import {
   VillaReview,
   UserProfile,
@@ -88,6 +91,8 @@ export const VillaModal: React.FC<VillaModalProps> = ({
   const [localRating, setLocalRating] = useState<number>(4.95);
   const [localReviewsCount, setLocalReviewsCount] = useState<number>(25);
 
+  useModalBehavior(Boolean(villa), onClose);
+
   useEffect(() => {
     if (villa) {
       setActivePhotoIndex(0);
@@ -162,45 +167,51 @@ export const VillaModal: React.FC<VillaModalProps> = ({
     }
   };
 
-  const whatsappMessage = encodeURIComponent(
+  const whatsappUrl = buildWhatsAppUrl(
     `Salam! bagevim.az saytında "${villa.title}" (ID: ${villa.id}, Kupça: ${
       villa.kupcaCode || 'KUP-AZ-104501'
     }, Sahibkar: ${villa.hostName || 'Mülk sahibi'}, Giriş: ${checkInDate}, Çıxış: ${checkOutDate}, ${
       availability ? `${availability.nightsCount} gecə = ${formatAzn(availability.totalPriceAzn)}` : formatAzn(villa.price)
     }) bron etmək istəyirəm.`
   );
-  const whatsappUrl = `https://wa.me/994502220000?text=${whatsappMessage}`;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-6 overflow-y-auto bg-black/85 backdrop-blur-md"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-villa-title"
     >
-      <div className="relative w-full max-w-4xl overflow-hidden rounded-[2.5rem] border border-white/20 bg-neutral-900 shadow-2xl">
-        {/* Close Button */}
+      <div className="relative flex flex-col w-full max-w-4xl max-h-[92vh] overflow-hidden rounded-[2rem] sm:rounded-[2.5rem] border border-white/20 bg-neutral-900 shadow-2xl">
+        {/* Always-Visible Pinned Close Button (never cut off, never scrolls away) */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute right-4 top-4 z-30 flex h-10 w-10 items-center justify-center rounded-full bg-black/75 text-white backdrop-blur-md hover:bg-white hover:text-black transition-colors cursor-pointer"
+          title="Pəncərəni bağla (ESC)"
+          className="absolute right-3.5 top-3.5 z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/30 bg-black/85 text-white shadow-xl backdrop-blur-md hover:bg-amber-400 hover:text-neutral-950 hover:border-amber-300 transition-colors cursor-pointer"
           aria-label="Pəncərəni bağla"
         >
           <X className="h-5 w-5" />
         </button>
 
+        {/* Scrollable Modal Content (Gallery + Thumbnails + Details) */}
+        <div className="flex-1 min-h-0 overflow-y-auto">
         {/* ================================================================= */}
         {/* 1. MULTI-PHOTO GALLERY + 360° VIRTUAL TOUR + DRONE VIDEO REEL */}
         {/* ================================================================= */}
-        <div className="relative h-[320px] sm:h-[420px] w-full overflow-hidden bg-neutral-950 group">
+        <div className="relative h-[240px] sm:h-[360px] w-full overflow-hidden bg-neutral-950 group">
           {mediaMode === 'photos' && (
             <img
-              src={currentPhotoUrl}
-              alt={`${villa.title} - ${PHOTO_ANGLE_LABELS[activePhotoIndex] || 'Görünüş'}`}
+              src={getOptimizedImageUrl(currentPhotoUrl, 1100, 80)}
+              alt={`${villa.title} (${villa.region}) — ${PHOTO_ANGLE_LABELS[activePhotoIndex] || 'Ümumi görünüş'}`}
+              decoding="async"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover transition-all duration-500"
               onError={(e) => {
-                e.currentTarget.src =
-                  'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80';
+                e.currentTarget.src = FALLBACK_VILLA_IMAGE;
               }}
             />
           )}
@@ -215,8 +226,10 @@ export const VillaModal: React.FC<VillaModalProps> = ({
               }}
             >
               <img
-                src={currentPhotoUrl}
-                alt={`${villa.title} 360 Panorama`}
+                src={getOptimizedImageUrl(currentPhotoUrl, 1200, 80)}
+                alt={`${villa.title} (${villa.region}) — 360° interaktiv panorama görünüşü`}
+                decoding="async"
+                referrerPolicy="no-referrer"
                 style={{
                   objectPosition: `${panoYaw}% 50%`,
                   transform: `scale(1.38) translateX(${(50 - panoYaw) * 0.25}%)`,
@@ -235,8 +248,10 @@ export const VillaModal: React.FC<VillaModalProps> = ({
           {mediaMode === 'droneVideo' && (
             <div className="relative h-full w-full bg-black flex items-center justify-center overflow-hidden">
               <img
-                src={currentPhotoUrl}
-                alt="Drone Tour"
+                src={getOptimizedImageUrl(currentPhotoUrl, 1100, 75)}
+                alt={`${villa.title} (${villa.region}) — 4K dron və həyət video turu`}
+                decoding="async"
+                referrerPolicy="no-referrer"
                 className="h-full w-full object-cover scale-110 animate-pulse opacity-85"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/70 flex flex-col items-center justify-center p-6 text-center z-20">
@@ -400,13 +415,19 @@ export const VillaModal: React.FC<VillaModalProps> = ({
                   : 'border-white/10 opacity-60 hover:opacity-100'
               }`}
             >
-              <img src={imgUrl} alt="" className="h-full w-full object-cover" />
+              <img
+                src={getOptimizedImageUrl(imgUrl, 240, 70)}
+                alt={`${villa.title} — ${PHOTO_ANGLE_LABELS[idx] || `Qalereya foto ${idx + 1}`}`}
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
             </button>
           ))}
         </div>
 
         {/* Modal Details Body */}
-        <div className="max-h-[56vh] overflow-y-auto p-6 sm:p-8 space-y-6">
+        <div className="p-5 sm:p-8 space-y-6">
           {/* Header Row */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
@@ -491,8 +512,10 @@ export const VillaModal: React.FC<VillaModalProps> = ({
                           className="flex items-center gap-2 rounded-xl border border-white/10 bg-neutral-900 px-3 py-1.5 text-left text-xs hover:border-amber-400 transition-all cursor-pointer"
                         >
                           <img
-                            src={otherVilla.imageUrl}
-                            alt={otherVilla.title}
+                            src={getOptimizedImageUrl(otherVilla.imageUrl, 160, 70)}
+                            alt={`${otherVilla.title} — ${otherVilla.region} bağ evi`}
+                            loading="lazy"
+                            decoding="async"
                             className="h-7 w-10 rounded-lg object-cover"
                           />
                           <div>
@@ -837,13 +860,14 @@ export const VillaModal: React.FC<VillaModalProps> = ({
             </a>
 
             <a
-              href={`tel:${(villa.hostPhone || '+994502220000').replace(/[\s()-]/g, '')}`}
+              href={`tel:${(villa.hostPhone || SITE_CONFIG.contact.phoneHref).replace(/[\s()-]/g, '')}`}
               className="flex-1 flex items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-800 px-5 py-3.5 text-sm font-bold text-white hover:bg-neutral-700 transition-colors"
             >
               <Phone className="h-4 w-4" />
               <span>Sahibkara Zəng Et</span>
             </a>
           </div>
+        </div>
         </div>
       </div>
     </div>
