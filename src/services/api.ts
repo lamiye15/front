@@ -322,7 +322,7 @@ export async function registerUserApi(payload: {
       throw new Error(data?.message || 'Qeydiyyat zamanı xəta baş verdi.');
     }
 
-    const auth = data as AuthResponse;
+    const auth = data as unknown as AuthResponse;
     saveAuthSession(auth.token, auth.user);
     return auth;
   } catch (err) {
@@ -370,12 +370,21 @@ export async function loginUserApi(payload: {
       body: JSON.stringify(payload),
     });
 
-    const data = await response.json();
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = await response.json();
+    } catch {
+      // Proxy/offline 500 with empty body -> trigger offline fallback below
+      throw new Error('Failed to fetch');
+    }
     if (!response.ok) {
-      throw new Error(data?.message || 'Giriş zamanı xəta baş verdi.');
+      if (response.status >= 500) {
+        throw new Error('Failed to fetch');
+      }
+      throw new Error((data?.message as string) || 'Giriş zamanı xəta baş verdi.');
     }
 
-    const auth = data as AuthResponse;
+    const auth = data as unknown as AuthResponse;
     saveAuthSession(auth.token, auth.user);
     return auth;
   } catch (err) {
@@ -383,118 +392,8 @@ export async function loginUserApi(payload: {
       throw err;
     }
 
-    const { user } = getSavedAuthSession();
-    if (
-      user &&
-      (user.email.toLowerCase() === payload.emailOrPhone.trim().toLowerCase() ||
-        user.phone === validateAzerbaijaniPhone(payload.emailOrPhone).normalized)
-    ) {
-      return {
-        token: `local-jwt-${Date.now()}`,
-        expiresAtUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
-        user,
-        requiresEmailVerification: !user.isEmailVerified,
-        emailSenderAddress: 'noreply@bagevim.az',
-        message: `Xoş gəldiniz, ${user.fullName}!`,
-      };
-    }
-
-    // Offline fallback for all seeded 30 Hosts, 30 Customers, and Admin
-    const idClean = payload.emailOrPhone.trim().toLowerCase();
-    const normInputPhone = validateAzerbaijaniPhone(payload.emailOrPhone).normalized;
-
-    if (
-      idClean === 'bagevim.az1@gmail.com' ||
-      idClean === 'admin@bagevim.az' ||
-      normInputPhone === '+994502220000' ||
-      payload.expectedRole === 'Admin'
-    ) {
-      const adminUser: UserProfile = {
-        id: 'USR-ADMIN1',
-        fullName: 'bagevim.az Baş Admin',
-        email: 'bagevim.az1@gmail.com',
-        phone: '+994502220000',
-        phoneFormatted: '+994 (50) 222-00-00',
-        role: 'Admin',
-        isEmailVerified: true,
-        favoriteVillaIds: ['qbl-01', 'bak-03'],
-        createdAtUtc: new Date().toISOString(),
-      };
-      const tok = `local-jwt-admin-${Date.now()}`;
-      saveAuthSession(tok, adminUser);
-      return {
-        token: tok,
-        expiresAtUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
-        user: adminUser,
-        requiresEmailVerification: false,
-        emailSenderAddress: 'bagevim.az1@gmail.com',
-        message: `Xoş gəldiniz, ${adminUser.fullName}!`,
-      };
-    }
-
-    const matchedHost = SAMPLE_HOSTS.find(
-      (h) =>
-        h.email.toLowerCase() === idClean ||
-        (normInputPhone && h.phone.replace(/[\s()-]/g, '') === normInputPhone)
-    );
-
-    if (matchedHost || payload.expectedRole === 'Host') {
-      const targetHost = matchedHost || SAMPLE_HOSTS[0];
-      const hostUser: UserProfile = {
-        id: targetHost.id,
-        fullName: targetHost.fullName,
-        email: targetHost.email,
-        phone: targetHost.phone.replace(/[\s()-]/g, ''),
-        phoneFormatted: targetHost.phone,
-        role: 'Host',
-        isEmailVerified: true,
-        favoriteVillaIds: [],
-        createdAtUtc: new Date().toISOString(),
-      };
-      const tok = `local-jwt-host-${Date.now()}`;
-      saveAuthSession(tok, hostUser);
-      return {
-        token: tok,
-        expiresAtUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
-        user: hostUser,
-        requiresEmailVerification: false,
-        emailSenderAddress: 'noreply@bagevim.az',
-        message: `Xoş gəldiniz, ${hostUser.fullName}!`,
-      };
-    }
-
-    const matchedCustomer = SAMPLE_CUSTOMERS.find(
-      (c) =>
-        c.email.toLowerCase() === idClean ||
-        (normInputPhone && c.phone.replace(/[\s()-]/g, '') === normInputPhone)
-    );
-
-    if (matchedCustomer || payload.expectedRole === 'Customer') {
-      const targetCust = matchedCustomer || SAMPLE_CUSTOMERS[0];
-      const custUser: UserProfile = {
-        id: targetCust.id,
-        fullName: targetCust.fullName,
-        email: targetCust.email,
-        phone: targetCust.phone.replace(/[\s()-]/g, ''),
-        phoneFormatted: targetCust.phone,
-        role: 'Customer',
-        isEmailVerified: true,
-        favoriteVillaIds: ['qbl-01', 'bak-03'],
-        createdAtUtc: new Date().toISOString(),
-      };
-      const tok = `local-jwt-cust-${Date.now()}`;
-      saveAuthSession(tok, custUser);
-      return {
-        token: tok,
-        expiresAtUtc: new Date(Date.now() + 14 * 86400000).toISOString(),
-        user: custUser,
-        requiresEmailVerification: false,
-        emailSenderAddress: 'noreply@bagevim.az',
-        message: `Xoş gəldiniz, ${custUser.fullName}!`,
-      };
-    }
-
-    throw new Error('Serverlə əlaqə qurulmadı və ya məlumatlar yanlışdır.');
+    // Security: NEVER forge an offline/passwordless login session (especially for Admin/Host accounts)
+    throw new Error('Serverlə əlaqə yaradıla bilmədi (server oyanır ola bilər). 15–20 saniyə sonra yenidən cəhd edin.');
   }
 }
 
@@ -514,7 +413,7 @@ export async function verifyEmailCodeApi(payload: {
       throw new Error(data?.message || 'Təsdiq kodu yanlışdır.');
     }
 
-    const auth = data as AuthResponse;
+    const auth = data as unknown as AuthResponse;
     saveAuthSession(auth.token, auth.user);
     return auth;
   } catch (err) {
@@ -614,7 +513,7 @@ export async function resetPasswordApi(payload: {
     if (!response.ok) {
       throw new Error(data?.message || 'Şifrə yenilənə bilmədi.');
     }
-    const auth = data as AuthResponse;
+    const auth = data as unknown as AuthResponse;
     saveAuthSession(auth.token, auth.user);
     return auth;
   } catch (err) {
