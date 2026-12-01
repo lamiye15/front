@@ -268,192 +268,204 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[70] flex items-center justify-center p-2 sm:p-5 bg-black/90 backdrop-blur-md"
+      className="fixed inset-0 z-[70] flex items-center justify-center p-0 sm:p-5 bg-black/90 sm:backdrop-blur-md"
       role="dialog"
       aria-modal="true"
     >
-      <div className="relative w-full max-w-6xl max-h-[94vh] flex flex-col overflow-hidden rounded-[2.2rem] border border-white/20 bg-neutral-900 shadow-2xl">
-        {/* Top Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 bg-neutral-950/90 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-neutral-950 shadow-lg shadow-amber-500/20">
-              <ShieldCheck className="h-6 w-6" />
+      <div className="relative w-full max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden rounded-none sm:rounded-[2.2rem] border-0 sm:border border-white/20 bg-neutral-900 shadow-2xl">
+        {/* Compact Sticky Top Bar */}
+        <div className="shrink-0 flex items-center justify-between gap-3 border-b border-white/10 bg-neutral-950 px-4 py-3 sm:px-6 sm:py-4">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 text-neutral-950 shadow-lg shadow-amber-500/20">
+              <ShieldCheck className="h-5 w-5 sm:h-6 sm:w-6" />
             </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg sm:text-xl font-extrabold text-white">
-                  bagevim.az — Ümumi Evlər və Kirayə İdarəetmə Paneli (Admin)
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-xl font-extrabold text-white truncate">
+                  <span className="sm:hidden">bagevim.az · Admin Panel</span>
+                  <span className="hidden sm:inline">bagevim.az — Ümumi Evlər və Kirayə İdarəetmə Paneli (Admin)</span>
                 </h2>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
+                <span className="hidden sm:inline-block rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
                   Canlı İdarəetmə
                 </span>
               </div>
-              <p className="text-xs text-neutral-400">
+              <p className="hidden sm:block text-xs text-neutral-400">
                 Evini kirayə qoyanların bütün elanlarını, qiymətləri, VIP statusları və müştəri bronlarını buradan idarə edin
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-800 text-neutral-400 hover:bg-white hover:text-black transition-colors cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-neutral-800 text-neutral-300 hover:bg-white hover:text-black transition-colors cursor-pointer"
             aria-label="Bağla"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* KPI Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-neutral-950/50 px-6 py-3.5 border-b border-white/10">
-          <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-3">
-            <span className="text-[11px] text-neutral-400 block">Ümumi Bağ Evləri</span>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="text-xl font-extrabold text-white">{villas.length}</span>
-              <span className="text-[11px] font-semibold text-amber-400">
-                {villas.filter((v) => v.featured).length} VIP elan
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-3">
-            <span className="text-[11px] text-neutral-400 block">Müştəri Bronları</span>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="text-xl font-extrabold text-emerald-400">
-                {stats?.totalBookings ?? bookings.length}
-              </span>
-              <span className="text-[11px] font-semibold text-neutral-400">
-                {stats?.confirmedBookings ?? bookings.filter((b) => b.status === 'Confirmed').length} təsdiqli
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-3">
-            <span className="text-[11px] text-neutral-400 block">Ev Sahibləri (Kirayəçilər)</span>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="text-xl font-extrabold text-amber-300">
-                {stats?.hostUsers ?? users.filter((u) => u.role === 'Host').length}
-              </span>
-              <span className="text-[11px] font-semibold text-neutral-400">Aktiv kabinet</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-3">
-            <span className="text-[11px] text-neutral-400 block">Qeydiyyatlı Müştərilər</span>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="text-xl font-extrabold text-white">
-                {stats?.customerUsers ?? users.filter((u) => u.role === 'Customer').length}
-              </span>
-              <span className="text-[11px] font-semibold text-emerald-400">
-                Cəmi {stats?.totalUsers ?? users.length} hesab
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Tabs */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-white/10 bg-neutral-900">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSection('villas')}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                section === 'villas'
-                  ? 'bg-amber-400 text-neutral-950 shadow-md'
-                  : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
-              }`}
-            >
-              <Home className="h-3.5 w-3.5" />
-              <span>Bütün Bağ Evlərini İdarə Et ({villas.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSection('add-villa')}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                section === 'add-villa'
-                  ? 'bg-emerald-400 text-neutral-950 shadow-md'
-                  : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
-              }`}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Yeni Bağ Evi Əlavə Et</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSection('bookings')}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                section === 'bookings'
-                  ? 'bg-amber-400 text-neutral-950 shadow-md'
-                  : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
-              }`}
-            >
-              <CalendarCheck className="h-3.5 w-3.5" />
-              <span>Bütün Bron Sifarişləri ({bookings.length})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSection('users')}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold transition-all cursor-pointer ${
-                section === 'users'
-                  ? 'bg-amber-400 text-neutral-950 shadow-md'
-                  : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
-              }`}
-            >
-              <Users className="h-3.5 w-3.5" />
-              <span>Ev Sahibləri & Müştərilər ({users.length})</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Feedback Alert */}
-        {feedback && (
-          <div
-            className={`mx-6 mt-3 rounded-2xl border px-4 py-2.5 text-xs flex items-center justify-between ${
-              feedback.type === 'success'
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border-red-500/30 bg-red-500/10 text-red-300'
-            }`}
-          >
-            <span>{feedback.text}</span>
-            <button onClick={() => setFeedback(null)} className="text-neutral-400 hover:text-white">
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Body Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {/* SECTION 1: MANAGE ALL VILLAS */}
-          {section === 'villas' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <input
-                  type="text"
-                  placeholder="Villa adı, bölgə və ya ev sahibinin adı ilə axtar..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full sm:w-80 rounded-xl border border-white/15 bg-neutral-950 px-4 py-2 text-xs text-white placeholder:text-neutral-500 focus:border-amber-400 focus:outline-none"
-                />
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {['Hamısı', 'Qəbələ', 'Quba', 'Bakı', 'Naxçıvan', 'Gəncə', 'İsmayıllı', 'Şəki'].map((reg) => (
-                    <button
-                      key={reg}
-                      type="button"
-                      onClick={() => setRegionFilter(reg)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer ${
-                        regionFilter === reg
-                          ? 'bg-amber-400 text-neutral-950 font-bold'
-                          : 'bg-neutral-950 text-neutral-400 hover:text-white border border-white/10'
-                      }`}
-                    >
-                      {reg}
-                    </button>
-                  ))}
-                </div>
+        {/* Single Smooth Scrollable Body (KPI + Sticky Tabs + Content) */}
+        <div
+          className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {/* KPI Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 bg-neutral-950/60 px-4 py-3 sm:px-6 sm:py-3.5 border-b border-white/10">
+            <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-2.5 sm:p-3">
+              <span className="text-[11px] text-neutral-400 block truncate">Ümumi Bağ Evləri</span>
+              <div className="flex items-baseline justify-between mt-1 gap-1">
+                <span className="text-lg sm:text-xl font-extrabold text-white">{villas.length}</span>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-amber-400">
+                  {villas.filter((v) => v.featured).length} VIP
+                </span>
               </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-2.5 sm:p-3">
+              <span className="text-[11px] text-neutral-400 block truncate">Müştəri Bronları</span>
+              <div className="flex items-baseline justify-between mt-1 gap-1">
+                <span className="text-lg sm:text-xl font-extrabold text-emerald-400">
+                  {stats?.totalBookings ?? bookings.length}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400">
+                  {stats?.confirmedBookings ?? bookings.filter((b) => b.status === 'Confirmed').length} təsdiqli
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-2.5 sm:p-3">
+              <span className="text-[11px] text-neutral-400 block truncate">Ev Sahibləri</span>
+              <div className="flex items-baseline justify-between mt-1 gap-1">
+                <span className="text-lg sm:text-xl font-extrabold text-amber-300">
+                  {stats?.hostUsers ?? users.filter((u) => u.role === 'Host').length}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-neutral-400">Aktiv</span>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/10 bg-neutral-900/90 p-2.5 sm:p-3">
+              <span className="text-[11px] text-neutral-400 block truncate">Müştərilər</span>
+              <div className="flex items-baseline justify-between mt-1 gap-1">
+                <span className="text-lg sm:text-xl font-extrabold text-white">
+                  {stats?.customerUsers ?? users.filter((u) => u.role === 'Customer').length}
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-400">
+                  Cəmi {stats?.totalUsers ?? users.length}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Sticky Horizontal Navigation Tabs */}
+          <div className="sticky top-0 z-20 px-4 py-2.5 sm:px-6 sm:py-3 border-b border-white/10 bg-neutral-900/95">
+            <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap">
+              <button
+                type="button"
+                onClick={() => setSection('villas')}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  section === 'villas'
+                    ? 'bg-amber-400 text-neutral-950 shadow-md'
+                    : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
+                }`}
+              >
+                <Home className="h-3.5 w-3.5" />
+                <span>Evlər ({villas.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSection('add-villa')}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  section === 'add-villa'
+                    ? 'bg-emerald-400 text-neutral-950 shadow-md'
+                    : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
+                }`}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Yeni Ev</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSection('bookings')}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  section === 'bookings'
+                    ? 'bg-amber-400 text-neutral-950 shadow-md'
+                    : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
+                }`}
+              >
+                <CalendarCheck className="h-3.5 w-3.5" />
+                <span>Bronlar ({bookings.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSection('users')}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  section === 'users'
+                    ? 'bg-amber-400 text-neutral-950 shadow-md'
+                    : 'bg-neutral-950 text-neutral-300 hover:text-white border border-white/10'
+                }`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Hesablar ({users.length})</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Feedback Alert */}
+          {feedback && (
+            <div
+              className={`mx-4 sm:mx-6 mt-3 rounded-2xl border px-4 py-2.5 text-xs flex items-center justify-between gap-2 ${
+                feedback.type === 'success'
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                  : 'border-red-500/30 bg-red-500/10 text-red-300'
+              }`}
+            >
+              <span>{feedback.text}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                aria-label="Bildirişi bağla"
+                className="text-neutral-400 hover:text-white cursor-pointer shrink-0"
+              >
+                ✕
+              </button>
+            </div>
+          )}
+
+          {/* Body Content */}
+          <div className="p-4 sm:p-6 pb-14">
+            {/* SECTION 1: MANAGE ALL VILLAS */}
+            {section === 'villas' && (
+              <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
+                  <input
+                    type="text"
+                    placeholder="Villa adı, bölgə və ya ev sahibinin adı ilə axtar..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full sm:w-80 rounded-xl border border-white/15 bg-neutral-950 px-4 py-2.5 text-xs text-white placeholder:text-neutral-500 focus:border-amber-400 focus:outline-none"
+                  />
+
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0">
+                    {['Hamısı', 'Qəbələ', 'Quba', 'Bakı', 'Naxçıvan', 'Gəncə', 'İsmayıllı', 'Şəki'].map((reg) => (
+                      <button
+                        key={reg}
+                        type="button"
+                        onClick={() => setRegionFilter(reg)}
+                        className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap ${
+                          regionFilter === reg
+                            ? 'bg-amber-400 text-neutral-950 font-bold'
+                            : 'bg-neutral-950 text-neutral-400 hover:text-white border border-white/10'
+                        }`}
+                      >
+                        {reg}
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
               <div className="space-y-2.5">
                 {filteredVillas.map((v) => (
@@ -540,7 +552,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 border-white/10 pt-2 sm:pt-0">
+                    <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0 border-t sm:border-t-0 border-white/10 pt-2.5 sm:pt-0">
                       <div className="text-right mr-2">
                         <span className="text-sm font-extrabold text-amber-400 block">
                           {v.price} ₼ / {v.period}
@@ -932,6 +944,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               ))}
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
